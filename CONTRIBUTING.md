@@ -33,7 +33,10 @@ Before a change to the capture or build steps is merged, run it once against a r
 
 ## Releasing
 
-1. Update `CHANGELOG.md` and the version in `package.json`.
+1. Update `CHANGELOG.md` and the version in `package.json` in a pull request.
 2. `npm test`, then one real `shotseal run` on an Expo app.
 3. `npm pack --dry-run` and read the file list.
-4. Tag the commit `vX.Y.Z`, push the tag, `npm publish`.
+4. Merge the pull request once the checks are green.
+5. Tag the merged commit on `main` `vX.Y.Z`, push the tag, and `npm publish` from that commit.
+
+A pushed `v` tag cannot be moved or deleted. If a release is wrong, release a new patch version.
