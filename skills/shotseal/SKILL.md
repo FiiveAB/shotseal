@@ -26,7 +26,7 @@ shotseal builds the app from the committed tree, captures each screen in each la
    - Captions are one or two short lines. Do not mention prices, "free", "for kids", other platforms or rankings.
 2. Run `shotseal doctor`. Fix what it reports before going on.
 3. Run `shotseal lint` and fix every error. Report warnings to the user; do not silence them by rewording without asking, or by setting `kidsCategory`, which only the user can say is true.
-4. Run `shotseal run`. The first build of a commit takes 10 to 20 minutes.
+4. Run `shotseal run`. The first build of a commit takes a few minutes for a small app, and often 10 to 20 minutes for a larger one.
    - If a screen fails, look at `.shotseal/failure.png` to see what the simulator showed, fix the steps and run again. The build is cached.
 5. Look at every image in `.shotseal/proof/screenshots/`. Check that each shows the intended screen, in the right language, with no clipped caption.
 6. After a caption or theme change only, run `shotseal render` instead of `shotseal run`.
