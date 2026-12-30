@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: a picture of the review page, common questions, and a note on which eas-cli version uploads screenshots. More keywords in `package.json`.
+
 ## 0.1.0
 
 First version.

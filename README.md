@@ -1,8 +1,9 @@
 # shotseal
 
 [![test](https://github.com/FiiveAB/shotseal/actions/workflows/test.yml/badge.svg)](https://github.com/FiiveAB/shotseal/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/shotseal)](https://www.npmjs.com/package/shotseal)
 
-App Store screenshots for Expo apps, built from an exact commit, checked, and approved before anything is uploaded.
+**Automated App Store screenshots for Expo apps.** shotseal is a command-line tool that builds your Expo (React Native) app from an exact commit, takes every screenshot in every language in a new iOS simulator, renders the images in the sizes App Store Connect asks for, and exports nothing until a person has approved exactly those files.
 
 ```
 shotseal run       build the commit, capture every screen in every language, render, write the proof
@@ -12,6 +13,10 @@ shotseal export    copies the approved images to where fastlane or EAS uploads f
 ```
 
 A *proof* is the folder a run writes: the images, a record of what they were made from, and one page to review them on.
+
+![The shotseal review page for a demo app: localized App Store screenshots in English and Swedish with captions, the store text, the commit they were built from and the approval code](https://raw.githubusercontent.com/FiiveAB/shotseal/main/docs/review-page.png)
+
+*The review page from a run on a demo app, in English and Swedish.*
 
 It needs macOS with Xcode and Node 22.13 or later. It has no npm dependencies. shotseal itself uploads nothing and holds no App Store Connect credentials; what your app's own build steps do is under [Limits](#limits).
 
@@ -97,7 +102,7 @@ A failure during the capture names the screen and the language, and the step whe
 
 | Message | Usual cause |
 | --- | --- |
-| `the expected screen never appeared` | The text in `expect` is not on screen. Compare it with `failure.png`: spelling, another language, or a step before it went somewhere else. |
+| `the expected screen never appeared` | The text in `expect` is not on screen. Compare it with `failure.png`: spelling, capital letters (text the app styles as upper case is upper case here too), another language, or a step before it went somewhere else. |
 | `step {"tap": …} did not work` with `Nothing on screen is named …` | No control has that text as its whole label within 30 seconds. The message lists texts that are on screen. |
 | `2 controls are named …` | Two controls share the text, for example a button and a tab called "Explore". Give the one you mean a `testID` and use `{ "id": … }`. |
 | `the screen never stopped moving` | An animation that loops forever. Take the picture somewhere else, or stop the animation with a launch argument. On a very busy machine the driver can also fail to read the screen in time; run again. |
@@ -226,7 +231,7 @@ It warns, without failing, about wording that App Review commonly questions: pri
 ## Exporting
 
 - `shotseal export --to fastlane` writes `fastlane/screenshots/<locale>/…png`, the layout `fastlane deliver` reads. `--dir` gives another directory, relative to the app directory. It warns about other images anywhere in that directory, because `deliver` would upload them too, and refuses to overwrite a file it did not write.
-- `shotseal export --to eas` writes `store/screenshots/…` and lists the files under `apple.info.<locale>.screenshots` in `store.config.json`, which `eas metadata:push` uploads (use eas-cli 18.6 or later). This rewrites `store.config.json`. It needs store text for each exported locale in that file. If `eas.json` sets `metadataPath`, give the same path as `metadata`. File names carry the content hash, because EAS skips a file whose name and size are unchanged. Screenshot sets for other display types are left as they are, and the export warns about them: EAS uploads those images too, and nobody has looked at them here. One exception: a path with an export's file name (`…/<locale>/<device>/NN-id-<hash>.png`) that this export did not write is taken off the lists, wherever it stands, because the approval does not cover it. So use one configuration per store file: two configurations that export to the same file take each other's images off.
+- `shotseal export --to eas` writes `store/screenshots/…` and lists the files under `apple.info.<locale>.screenshots` in `store.config.json`, which `eas metadata:push` uploads (use eas-cli 18.6 or later: its changelog, read on 30 December 2026, adds screenshots in 18.5.0 and fixes uploads that got stuck in 18.6.0, while Expo's Metadata overview still listed screenshot upload as unsupported that day). This rewrites `store.config.json`. It needs store text for each exported locale in that file. If `eas.json` sets `metadataPath`, give the same path as `metadata`. File names carry the content hash, because EAS skips a file whose name and size are unchanged. Screenshot sets for other display types are left as they are, and the export warns about them: EAS uploads those images too, and nobody has looked at them here. One exception: a path with an export's file name (`…/<locale>/<device>/NN-id-<hash>.png`) that this export did not write is taken off the lists, wherever it stands, because the approval does not cover it. So use one configuration per store file: two configurations that export to the same file take each other's images off.
 
 An export removes only the files a previous export wrote. It keeps their names in `.shotseal-export.json` in the export directory; commit that file with the images or leave both out. Each copy is compared with the approved hash as it is written. After that the copies are not checked again, so do not edit them, and export right before you upload.
 
@@ -236,7 +241,7 @@ Screenshots of an unreleased version, the raw captures, a picture of the simulat
 
 The cache is `~/Library/Caches/shotseal`. `SHOTSEAL_CACHE` moves it; give an absolute path to an empty directory. It holds the five most recently used builds (`builds/`), the ten most recent build logs (`logs/`, whatever the build tools printed), the compiled image renderer (`bin/`), and during a build a copy of the committed source with its installed packages (`work/`). An interrupted build leaves that copy behind until a later build, at least a day after, removes it. Deleting the whole directory is safe.
 
-## How it compares
+## How it compares to fastlane snapshot, goldie and asc
 
 Compared by reading each tool's README and source in December 2026, except fastlane, which is from its documentation. Check their current state before you choose.
 
@@ -255,6 +260,40 @@ Compared by reading each tool's README and source in December 2026, except fastl
 | Apps that are not Expo | no | yes | yes | yes |
 
 Use those tools when you need uploads, real device frames, videos, Android or a native app. shotseal does one narrower thing: it makes the images traceable to a commit and keeps an approval attached to exactly what was reviewed. Its fastlane export is the layout `deliver` reads.
+
+## Common questions
+
+### How do I automate App Store screenshots for an Expo app?
+
+Describe each screen in `shotseal.config.json`: how to get there and which text shows you arrived. `shotseal run` then makes a Release simulator build of the committed code, walks through the screens and writes the images. [Quick start](#quick-start) has the commands.
+
+### Do I need fastlane or a UI test target?
+
+Not to make the images. There is no Xcode UI test target to add and no Fastfile to write; the simulator is driven by [agent-device](https://github.com/callstack/agent-device). fastlane or EAS comes in only when you upload.
+
+### Does it make localized screenshots?
+
+Yes. Each language gets its own new simulator, set to that language and region, and its own captions. Give one `expect` text per language and the run fails if the Swedish set is not showing the Swedish app.
+
+### Which screenshot sizes does it make?
+
+iPhone 6.9" (1320 × 2868), iPhone 6.3" (1206 × 2622) and iPad 13" (2064 × 2752), portrait, RGB without alpha. See [Which sizes Apple requires](#which-sizes-apple-requires).
+
+### Does it upload to App Store Connect?
+
+No. `shotseal export` writes the approved images where `fastlane deliver` or `eas metadata:push` picks them up; see [Exporting](#exporting).
+
+### Does it work with Android, or with a React Native app that does not use Expo?
+
+No. It makes iOS screenshots of Expo apps with a static `app.json`. The table above lists tools that cover the rest.
+
+### Can it run in CI?
+
+`shotseal lint` runs on any platform and fits in a pull request check. `shotseal verify --commit` is a gate to put before an upload step. `shotseal run` needs macOS with Xcode; this project has not tested it on a hosted CI runner.
+
+### Can a coding agent run it?
+
+Yes. [`skills/shotseal/SKILL.md`](skills/shotseal/SKILL.md) tells an agent how to set up and run shotseal. Approving stays with a person.
 
 ## Limits
 

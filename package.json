@@ -1,7 +1,7 @@
 {
   "name": "shotseal",
   "version": "0.1.0",
-  "description": "App Store screenshots for Expo apps, built from an exact commit, checked, and approved before upload.",
+  "description": "Automated, localized App Store screenshots for Expo apps: built from an exact commit, checked, and approved before upload.",
   "license": "MIT",
   "author": { "name": "Fiive AB", "url": "https://www.fiive.se" },
   "repository": { "type": "git", "url": "git+https://github.com/FiiveAB/shotseal.git" },
@@ -12,5 +12,5 @@
   "files": ["bin", "src", "skills", "examples", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE"],
   "engines": { "node": ">=22.13" },
   "scripts": { "test": "node --test test/*.test.mjs" },
-  "keywords": ["expo", "react-native", "app-store", "screenshots", "ios", "aso", "release"]
+  "keywords": ["expo", "react-native", "app-store", "app-store-connect", "screenshots", "app-store-screenshots", "screenshot-automation", "localization", "ios", "simulator", "eas", "fastlane", "aso", "release", "cli"]
 }
