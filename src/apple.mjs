@@ -7,7 +7,7 @@
 
 export const DATA_VERSION = "2026-12-30";
 
-// `size` is what shotproof captures and renders: the largest size App Store
+// `size` is what shotseal captures and renders: the largest size App Store
 // Connect takes for that display slot.
 export const displays = {
   "iphone-6.9": {

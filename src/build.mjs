@@ -57,7 +57,7 @@ export function source(appDir) {
     root = realpathSync.native(gitText(appDir, "rev-parse", "--show-toplevel"));
   } catch (error) {
     if (error.code === "ENOENT") throw Error("git was not found. Install the Xcode command line tools.");
-    throw Error(`${appDir} is not inside a Git repository. shotproof builds from a commit.`);
+    throw Error(`${appDir} is not inside a Git repository. shotseal builds from a commit.`);
   }
   let sha;
   try {
@@ -95,7 +95,7 @@ export function lockfile(src) {
 // the committed tree. Stop instead of building something else.
 function assertArchivable(src) {
   if (/^160000 /m.test(gitText(src.root, "ls-tree", "-r", src.sha)))
-    throw Error("The repository uses Git submodules. shotproof cannot build those from a commit.");
+    throw Error("The repository uses Git submodules. shotseal cannot build those from a commit.");
   let special = "";
   try {
     special = gitText(src.root, "grep", "-l", "-E", "export-ignore|export-subst|filter=lfs", src.sha, "--", ":(glob)**/.gitattributes");
@@ -105,7 +105,7 @@ function assertArchivable(src) {
   }
   if (special)
     throw Error(
-      ".gitattributes uses export-ignore, export-subst or Git LFS. An archive of the commit would differ from a checkout, so shotproof cannot build it.",
+      ".gitattributes uses export-ignore, export-subst or Git LFS. An archive of the commit would differ from a checkout, so shotseal cannot build it.",
     );
   // The same attributes can be set outside the commit, in .git/info/attributes
   // or a global attributes file.
@@ -118,7 +118,7 @@ function assertArchivable(src) {
   for (let at = 0; at + 2 < answers.length; at += 3)
     if (!["unspecified", "unset"].includes(answers[at + 2]))
       throw Error(
-        `${answers[at]} has the ${answers[at + 1]} attribute, set outside the commit (.git/info/attributes or a global attributes file). An archive of the commit would differ from it, so shotproof cannot build it.`,
+        `${answers[at]} has the ${answers[at + 1]} attribute, set outside the commit (.git/info/attributes or a global attributes file). An archive of the commit would differ from it, so shotseal cannot build it.`,
       );
 }
 
@@ -139,7 +139,7 @@ export function toolchain(installer, where = {}) {
   return {
     xcode: toolVersion("xcodebuild", ["-version"], where),
     cocoapods: toolVersion("pod", ["--version"], where),
-    // The node on PATH runs the build, which need not be the one running shotproof.
+    // The node on PATH runs the build, which need not be the one running shotseal.
     node: toolVersion("node", ["--version"], where),
     arch: process.arch,
     ...(installer && { installer: installer + " " + toolVersion(installer, ["--version"], where) }),
@@ -183,21 +183,21 @@ export function fingerprint(app) {
   };
 }
 
-const CACHE_MARKER = ".shotproof-cache";
+const CACHE_MARKER = ".shotseal-cache";
 
-// The cache is swept, so it has to be a directory of shotproof's own.
+// The cache is swept, so it has to be a directory of shotseal's own.
 export function cacheRoot() {
-  const dir = process.env.SHOTPROOF_CACHE || join(homedir(), "Library", "Caches", "shotproof");
-  if (!isAbsolute(dir)) throw Error("SHOTPROOF_CACHE must be an absolute path.");
+  const dir = process.env.SHOTSEAL_CACHE || join(homedir(), "Library", "Caches", "shotseal");
+  if (!isAbsolute(dir)) throw Error("SHOTSEAL_CACHE must be an absolute path.");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   // Old entries in it are deleted later, so only a directory that was empty
-  // when shotproof first saw it is used. The marker is written before
+  // when shotseal first saw it is used. The marker is written before
   // anything else.
   // Listed before the marker is looked for: another first run may write it in between.
   const names = readdirSync(dir);
   if (!existsSync(join(dir, CACHE_MARKER))) {
     if (names.length)
-      throw Error(`${dir} has files in it that shotproof did not put there. Point SHOTPROOF_CACHE at an empty directory.`);
+      throw Error(`${dir} has files in it that shotseal did not put there. Point SHOTSEAL_CACHE at an empty directory.`);
     writeFileSync(join(dir, CACHE_MARKER), "");
   }
   return dir;

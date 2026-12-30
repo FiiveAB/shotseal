@@ -10,12 +10,12 @@ process.on("exit", () => made.forEach((dir) => rmSync(dir, { recursive: true, fo
 
 // A temporary directory that is removed when the test process ends.
 export function tmp(kind = "test") {
-  const dir = mkdtempSync(join(tmpdir(), `shotproof-${kind}-`));
+  const dir = mkdtempSync(join(tmpdir(), `shotseal-${kind}-`));
   made.push(dir);
   return dir;
 }
 
-const bin = fileURLToPath(new URL("../bin/shotproof.mjs", import.meta.url));
+const bin = fileURLToPath(new URL("../bin/shotseal.mjs", import.meta.url));
 export const cli = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding: "utf8" });
 
 const table = Array.from({ length: 256 }, (_, n) => {
@@ -66,7 +66,7 @@ export function png(width, height, { seed = 0, colorType = 2 } = {}) {
   ]);
 }
 
-// A minimal Expo app directory with a shotproof configuration and store text.
+// A minimal Expo app directory with a shotseal configuration and store text.
 export function app(overrides = {}) {
   const dir = tmp();
   writeFileSync(
@@ -76,7 +76,7 @@ export function app(overrides = {}) {
     }),
   );
   writeFileSync(
-    join(dir, "shotproof.config.json"),
+    join(dir, "shotseal.config.json"),
     JSON.stringify({
       screens: [{ id: "home", expect: { sv: "Hem", "en-US": "Home" }, caption: { sv: "Hej", "en-US": "Hello" } }],
       ...overrides.config,

@@ -14,7 +14,7 @@ test("fills in defaults from app.json and store.config.json", () => {
   assert.equal(config.appearance, "light");
   assert.equal(config.theme.layout, "caption-top");
   assert.equal(config.app.bundleId, "com.example.app");
-  assert.equal(config.outDir, join(dir, ".shotproof"));
+  assert.equal(config.outDir, join(dir, ".shotseal"));
   assert.equal(config.metadata.sv.title, "Exempel");
 });
 
@@ -111,13 +111,13 @@ test("everything in the store file counts as reviewed content, except exported s
 
 test("says what to do when files are missing", () => {
   const empty = tmp();
-  assert.throws(() => load({ app: empty }), /Run "shotproof init"/);
+  assert.throws(() => load({ app: empty }), /Run "shotseal init"/);
 });
 
-test("refuses what \"shotproof init\" wrote until the screens are described", () => {
+test("refuses what \"shotseal init\" wrote until the screens are described", () => {
   assert.throws(
     () => load({ app: app({ config: template() }) }),
-    /screens\[0\]\.expect is still the placeholder from "shotproof init".*\n.*screens\[0\]\.caption is still the placeholder/,
+    /screens\[0\]\.expect is still the placeholder from "shotseal init".*\n.*screens\[0\]\.caption is still the placeholder/,
   );
 });
 
@@ -153,7 +153,7 @@ test("the approval ignores exactly the paths the EAS export writes", () => {
 });
 
 test("the example configuration in the repository is valid", () => {
-  const example = JSON.parse(readFileSync(fileURLToPath(new URL("../examples/shotproof.config.json", import.meta.url)), "utf8"));
+  const example = JSON.parse(readFileSync(fileURLToPath(new URL("../examples/shotseal.config.json", import.meta.url)), "utf8"));
   const config = load({ app: app({ ios: { supportsTablet: true }, config: example }) });
   assert.deepEqual([config.locales, config.devices, config.screens.length], [["en-US", "sv"], ["iphone-6.9", "ipad-13"], 2]);
 });
@@ -177,6 +177,6 @@ test("keeps the store file's content out of error messages and masks any kind of
 
 test("says near which line a JSON file is broken when Node says where", () => {
   const dir = app();
-  writeFileSync(join(dir, "shotproof.config.json"), '{\n  "screens": [\n    { "id": "home", }\n  ]\n}');
-  assert.throws(() => load({ app: dir }), /shotproof\.config\.json is not valid JSON(, near line 3)?\. An editor/);
+  writeFileSync(join(dir, "shotseal.config.json"), '{\n  "screens": [\n    { "id": "home", }\n  ]\n}');
+  assert.throws(() => load({ app: dir }), /shotseal\.config\.json is not valid JSON(, near line 3)?\. An editor/);
 });

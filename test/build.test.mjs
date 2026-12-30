@@ -133,7 +133,7 @@ test("the cache key follows the commit, the toolchain, the build settings and pa
 });
 
 test("builds the committed tree only, then reuses the result", { skip: !mac }, () => {
-  process.env.SHOTPROOF_CACHE = tmp("cache");
+  process.env.SHOTSEAL_CACHE = tmp("cache");
   const { appDir } = repo();
   writeFileSync(join(appDir, "screen.js"), "not committed");
   writeFileSync(join(appDir, "notes.txt"), "untracked");
@@ -175,7 +175,7 @@ test("builds the committed tree only, then reuses the result", { skip: !mac }, (
 });
 
 test("keeps only the most recently used builds", { skip: !mac }, () => {
-  const cache = (process.env.SHOTPROOF_CACHE = tmp("cache"));
+  const cache = (process.env.SHOTSEAL_CACHE = tmp("cache"));
   const { root, appDir } = repo();
   const built = [];
   for (let i = 0; i < 6; i++) {
@@ -188,7 +188,7 @@ test("keeps only the most recently used builds", { skip: !mac }, () => {
 });
 
 test("shows the end of the tool output when a build step fails", { skip: !mac }, () => {
-  process.env.SHOTPROOF_CACHE = tmp("cache");
+  process.env.SHOTSEAL_CACHE = tmp("cache");
   const { appDir } = repo();
   const failing = (bin, args, options) => {
     writeSync(options.stdio[1], `export NPM_TOKEN=${options.env.NPM_TOKEN}\nerror: missing module\n`);
@@ -211,7 +211,7 @@ test("shows the end of the tool output when a build step fails", { skip: !mac },
 });
 
 test("fails when the build is another app or version than app.json says, or has no bundle", { skip: !mac }, () => {
-  process.env.SHOTPROOF_CACHE = tmp("cache");
+  process.env.SHOTSEAL_CACHE = tmp("cache");
   const { appDir } = repo();
   assert.throws(() => build(config(appDir), { log() {}, run: tools([], { version: "1.1.0" }) }), /The commit builds com.example.app 1.1.0, but app.json in the working directory says com.example.app 1.2.0/);
   assert.throws(() => build(config(appDir), { log() {}, run: tools([], { js: "" }) }), /no embedded JavaScript bundle/);
@@ -222,10 +222,10 @@ test("fails when the build is another app or version than app.json says, or has 
 });
 
 test("sweeps only its own files, and refuses a cache directory that holds anything else", { skip: !mac }, () => {
-  const cache = (process.env.SHOTPROOF_CACHE = tmp("cache"));
+  const cache = (process.env.SHOTSEAL_CACHE = tmp("cache"));
   const { appDir } = repo();
   const longAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  // Files that end up in a cache shotproof already uses are left alone too.
+  // Files that end up in a cache shotseal already uses are left alone too.
   cacheRoot();
   mkdirSync(join(cache, "work", "thesis"), { recursive: true });
   utimesSync(join(cache, "work", "thesis"), longAgo, longAgo);
@@ -240,25 +240,25 @@ test("sweeps only its own files, and refuses a cache directory that holds anythi
   assert.deepEqual([logs.filter((f) => f.endsWith(".txt")).length, logs.filter((f) => f.endsWith(".log")).length], [12, 10]);
 
   // A directory that only has folders with the cache's own names is not a cache.
-  const home = (process.env.SHOTPROOF_CACHE = tmp("home"));
+  const home = (process.env.SHOTSEAL_CACHE = tmp("home"));
   mkdirSync(join(home, "work", "build-scripts"), { recursive: true });
   utimesSync(join(home, "work", "build-scripts"), longAgo, longAgo);
-  assert.throws(() => build(config(appDir), { log() {}, run: tools([]) }), /has files in it that shotproof did not put there/);
+  assert.throws(() => build(config(appDir), { log() {}, run: tools([]) }), /has files in it that shotseal did not put there/);
   assert.deepEqual(readdirSync(home), ["work"]);
   assert.ok(existsSync(join(home, "work", "build-scripts")));
-  process.env.SHOTPROOF_CACHE = "relative/cache";
+  process.env.SHOTSEAL_CACHE = "relative/cache";
   assert.throws(() => build(config(appDir), { log() {}, run: tools([]) }), /must be an absolute path/);
 });
 
 test("stops when expo-updates is installed and could not be switched off", { skip: !mac }, () => {
-  process.env.SHOTPROOF_CACHE = tmp("cache");
+  process.env.SHOTSEAL_CACHE = tmp("cache");
   const { appDir } = repo();
   assert.throws(() => build(config(appDir), { log() {}, run: tools([], { updates: "no settings file" }) }), /uses expo-updates, but its settings file/);
   assert.equal(build(config(appDir), { log() {}, run: tools([], { updates: true }) }).cached, false);
 });
 
 test("refuses repositories whose archive would differ from a checkout", { skip: !mac }, () => {
-  process.env.SHOTPROOF_CACHE = tmp("cache");
+  process.env.SHOTSEAL_CACHE = tmp("cache");
   const local = repo();
   mkdirSync(join(local.root, ".git", "info"), { recursive: true });
   writeFileSync(join(local.root, ".git", "info", "attributes"), "apps/mobile/screen.js export-ignore\n");

@@ -89,7 +89,7 @@ export function render(config, shots, place, options = {}) {
 // is then found in a second, not after a build and a capture.
 export function preflight(config, options = {}) {
   if (config.theme.layout === "none") return;
-  const dir = mkdtempSync(join(tmpdir(), "shotproof-fit-"));
+  const dir = mkdtempSync(join(tmpdir(), "shotseal-fit-"));
   try {
     const shots = config.devices.flatMap((device) => {
       const file = join(dir, device + ".png");

@@ -4,7 +4,7 @@ import { displays, fields, locales, MAX_SCREENSHOTS } from "./apple.mjs";
 import { checkCaption, localized } from "./text.mjs";
 import { sha256 } from "./png.mjs";
 
-export const CONFIG_FILE = "shotproof.config.json";
+export const CONFIG_FILE = "shotseal.config.json";
 
 const hex = /^[0-9A-Fa-f]{6}$/;
 const layouts = ["caption-top", "caption-bottom", "none"];
@@ -43,7 +43,7 @@ const readJson = (file) => {
 
 const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-// What "shotproof init" writes. A run with these left in would build the app
+// What "shotseal init" writes. A run with these left in would build the app
 // and only then fail.
 const PLACEHOLDER = { expect: "Text that is visible on the first screen", caption: "What the app does\nin two short lines" };
 
@@ -53,7 +53,7 @@ function checkTarget(value, where, localeList, problems) {
   if (typeof value !== "string" && !plain(value))
     return void problems.push(`${where} must be a text, a map from locale to text, or { "id": "testID" }`);
   if (value === PLACEHOLDER.expect)
-    return void problems.push(`${where} is still the placeholder from "shotproof init". Replace it with a text that screen shows`);
+    return void problems.push(`${where} is still the placeholder from "shotseal init". Replace it with a text that screen shows`);
   for (const key of plain(value) ? Object.keys(value) : [])
     if (!localeList.includes(key)) problems.push(`${where} has a text for "${key}", which is not in locales`);
   for (const locale of localeList) {
@@ -153,7 +153,7 @@ export function validate(config) {
     checkTarget(screen.expect, `${where}.expect`, list, problems);
     if (theme.layout !== "none") {
       if (screen.caption === PLACEHOLDER.caption)
-        problems.push(`${where}.caption is still the placeholder from "shotproof init"`);
+        problems.push(`${where}.caption is still the placeholder from "shotseal init"`);
       for (const locale of list) {
         const caption = localized(screen.caption, locale);
         for (const issue of checkCaption(caption))
@@ -169,7 +169,7 @@ export function expoConfig(appDir) {
   const file = join(appDir, "app.json");
   if (!existsSync(file))
     throw Error(
-      `No app.json in ${appDir}. shotproof reads the app name, version and bundle identifier from it.`,
+      `No app.json in ${appDir}. shotseal reads the app name, version and bundle identifier from it.`,
     );
   const expo = readJson(file)?.expo ?? {};
   if (!expo.version || !expo.ios?.bundleIdentifier)
@@ -186,7 +186,7 @@ export function expoConfig(appDir) {
 export function load(options = {}) {
   const file = resolve(options.config ?? join(options.app ?? ".", CONFIG_FILE));
   if (!existsSync(file))
-    throw Error(`No ${CONFIG_FILE} found at ${file}. Run "shotproof init" to create one.`);
+    throw Error(`No ${CONFIG_FILE} found at ${file}. Run "shotseal init" to create one.`);
   const raw = readJson(file);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error(file + " must hold a JSON object");
   // A misspelt key would otherwise be ignored without a word.
@@ -274,7 +274,7 @@ export function load(options = {}) {
     throw Error("An iPad display is configured but app.json has ios.supportsTablet off. Remove it from devices, or set expo.ios.supportsTablet to true.");
   const outDir = options.out
     ? resolve(options.out)
-    : isAbsolute(raw.out ?? "") ? raw.out : join(base, raw.out ?? ".shotproof");
+    : isAbsolute(raw.out ?? "") ? raw.out : join(base, raw.out ?? ".shotseal");
   return {
     ...config,
     file,

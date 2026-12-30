@@ -1,5 +1,5 @@
 node_modules/
-.shotproof/
+.shotseal/
 .DS_Store
 *.p8
 *.pem

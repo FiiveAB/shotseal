@@ -27,11 +27,11 @@ import { preflight, render } from "./render.mjs";
 import * as simulator from "./simulator.mjs";
 import { lint } from "./text.mjs";
 
-const help = `shotproof ${VERSION}
+const help = `shotseal ${VERSION}
 App Store screenshots for Expo apps: built from an exact commit, checked, and
 signed off with a code from the review page before anything is exported.
 
-Usage: shotproof <command> [options]
+Usage: shotseal <command> [options]
 
   init       Write a starter ${CONFIG_FILE}
   doctor     Check that this Mac has what a run needs
@@ -46,13 +46,13 @@ Usage: shotproof <command> [options]
 Options:
   --config <file>      Configuration file (default ${CONFIG_FILE} in --app, else here)
   --app <dir>          Expo app directory (default: where the configuration is)
-  --out <dir>          Output directory (default .shotproof next to the configuration)
+  --out <dir>          Output directory (default .shotseal next to the configuration)
   --strict             lint, run: treat warnings as errors
   --app-path <.app>    run: use this simulator build instead of building the commit
   --code <code>        approve: the approval code from the review page
   --by <name>          approve: who approves (default: git user.name)
   --note <text>        approve: a note stored with the approval
-  --allow-unverified   approve: accept a build that shotproof did not make
+  --allow-unverified   approve: accept a build that shotseal did not make
   --commit             verify: also require that the proof was built from HEAD
   --to <fastlane|eas>  export: target layout
   --dir <dir>          export: target directory
@@ -116,11 +116,11 @@ const commands = {
     // The output holds unreleased screenshots and the approver's name.
     const ignore = join(dirname(file), ".gitignore");
     const ignored = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
-    if (!/^\/?\.shotproof\/?$/m.test(ignored)) {
-      appendFileSync(ignore, (ignored && !ignored.endsWith("\n") ? "\n" : "") + ".shotproof/\n");
-      say("Added .shotproof/ to " + ignore);
+    if (!/^\/?\.shotseal\/?$/m.test(ignored)) {
+      appendFileSync(ignore, (ignored && !ignored.endsWith("\n") ? "\n" : "") + ".shotseal/\n");
+      say("Added .shotseal/ to " + ignore);
     }
-    say("Describe each screen in it and commit both files. Then run: shotproof doctor");
+    say("Describe each screen in it and commit both files. Then run: shotseal doctor");
   },
 
   doctor(options) {
@@ -159,7 +159,7 @@ const commands = {
     check("Leftover simulators", () => {
       const left = Object.values(JSON.parse(simulator.simctl("list", "devices", "-j")).devices)
         .flat()
-        .filter((device) => device.name.startsWith("shotproof-"));
+        .filter((device) => device.name.startsWith("shotseal-"));
       if (left.length)
         throw Error(
           `${left.length} from an interrupted run. If no run is in progress: xcrun simctl delete ${left.map((d) => d.udid).join(" ")}`,
@@ -232,11 +232,11 @@ const commands = {
         return { shots, origin: originOf(config, built, environment) };
       });
       report(findings);
-      if (!built.verified) say("  warning  the app was not built by shotproof, so the proof cannot tie it to a commit");
+      if (!built.verified) say("  warning  the app was not built by shotseal, so the proof cannot tie it to a commit");
       if (built.dirty) say("  warning  uncommitted changes exist. They are not in the build.");
       say(`${config.locales.length * config.devices.length * config.screens.length} image(s) from commit ${shortSha(built.sha)}`);
       say("Review: " + join(proof, "index.html"));
-      say("Then:   shotproof approve");
+      say("Then:   shotseal approve");
     });
   },
 
@@ -252,9 +252,9 @@ const commands = {
       const current = join(config.outDir, "proof");
       const old = readManifest(current);
       if (old.capture.key !== captureKey(config))
-        throw Error('Locales, devices or steps changed since the capture. Run "shotproof run".');
+        throw Error('Locales, devices or steps changed since the capture. Run "shotseal run".');
       if (old.build.key !== buildKey(config))
-        throw Error('The build settings, the app version or its name changed since the build. Run "shotproof run".');
+        throw Error('The build settings, the app version or its name changed since the build. Run "shotseal run".');
       const proof = await makeProof(config, findings, (stage) => {
         const shots = old.screenshots.map((shot) => {
           const file = join(stage, shot.raw);
@@ -267,7 +267,7 @@ const commands = {
       report(findings);
       say(`${old.screenshots.length} image(s) rendered again from the last capture`);
       say("Review: " + join(proof, "index.html"));
-      say("Then:   shotproof approve");
+      say("Then:   shotseal approve");
     });
   },
 
@@ -278,7 +278,7 @@ const commands = {
     if (code === undefined) {
       const page = join(config.outDir, "proof", "index.html");
       if (!process.stdin.isTTY)
-        throw Error(`Open ${page}, review it, then run: shotproof approve --code <the approval code shown at its top>`);
+        throw Error(`Open ${page}, review it, then run: shotseal approve --code <the approval code shown at its top>`);
       const prompt = createInterface({ input: process.stdin, output: process.stdout });
       code = await prompt.question(`Approval code shown at the top of ${page}: `);
       prompt.close();
@@ -308,7 +308,7 @@ const commands = {
     say(`Copied ${result.files} image(s) to ${result.dir}`);
     if (result.strays.length)
       say(
-        `  warning  ${result.strays.length} other image(s) ${result.storeFile ? "listed in the store file" : "there"} were not exported by shotproof, and nobody approved their content. An upload tool would send them too: ${result.strays.slice(0, 5).join(", ")}`,
+        `  warning  ${result.strays.length} other image(s) ${result.storeFile ? "listed in the store file" : "there"} were not exported by shotseal, and nobody approved their content. An upload tool would send them too: ${result.strays.slice(0, 5).join(", ")}`,
       );
     if (result.stale?.length)
       say(`  note     took ${result.stale.length} image(s) of an earlier export off the lists in the store file: ${result.stale.slice(0, 5).join(", ")}`);
@@ -322,13 +322,13 @@ export async function main(argv) {
     parsed = parseArgs({ args: argv, options: flags, allowPositionals: true });
   } catch (error) {
     // Node's own text goes on about positional arguments.
-    throw Error(`${error.message.split(". ")[0].replace(/\.$/, "")}. Run "shotproof --help".`);
+    throw Error(`${error.message.split(". ")[0].replace(/\.$/, "")}. Run "shotseal --help".`);
   }
   const { values, positionals } = parsed;
   if (values.version) return void say(VERSION);
   const [name, ...rest] = positionals;
   if (values.help || !name || name === "help") return void say(help);
   if (!Object.hasOwn(commands, name) || rest.length)
-    throw Error(`Unknown command "${[name, ...rest].join(" ")}". Run "shotproof --help".`);
+    throw Error(`Unknown command "${[name, ...rest].join(" ")}". Run "shotseal --help".`);
   return commands[name](values);
 }

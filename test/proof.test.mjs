@@ -20,14 +20,14 @@ const built = (overrides = {}) => ({
   ...overrides,
 });
 
-// A proof with synthetic images, made the way "shotproof run" makes one.
+// A proof with synthetic images, made the way "shotseal run" makes one.
 const code = (config) => approvalCode(manifestDigest(join(config.outDir, "proof")));
 const sign = (config, options = {}) => approve(config, { code: code(config), by: "Reviewer", ...options });
 
 function proof(dir, { build = built(), seed = 0 } = {}) {
   const config = load({ app: dir });
   mkdirSync(config.outDir, { recursive: true });
-  writeFileSync(join(config.outDir, ".shotproof-output"), "");
+  writeFileSync(join(config.outDir, ".shotseal-output"), "");
   const stage = stageDir(config.outDir);
   const shots = [];
   for (const locale of config.locales)
@@ -58,8 +58,8 @@ test("the manifest records what was built and is the same for the same inputs", 
   assert.equal(manifest.screenshots[0].file, "screenshots/sv/iphone-6.9/01-home.png");
   assert.equal(manifest.metadata.sv.title, "Exempel");
   assert.ok(!/\d{4}-\d\d-\d\dT/.test(first), "no timestamps");
-  assert.ok(existsSync(join(dir, ".shotproof", "proof.previous", "manifest.json")));
-  const page = readFileSync(join(dir, ".shotproof", "proof", "index.html"), "utf8");
+  assert.ok(existsSync(join(dir, ".shotseal", "proof.previous", "manifest.json")));
+  const page = readFileSync(join(dir, ".shotseal", "proof", "index.html"), "utf8");
   assert.ok(page.includes('src="screenshots/sv/iphone-6.9/01-home.png"'));
 });
 
@@ -105,7 +105,7 @@ test("a new capture is needed for new steps, not for new captions", () => {
 test("verify passes only for an approved, untouched, current proof", () => {
   const dir = app();
   const { config, dir: proofDir } = proof(dir);
-  assert.deepEqual(verify(config).problems, ['nobody has approved the proof. Run "shotproof approve".']);
+  assert.deepEqual(verify(config).problems, ['nobody has approved the proof. Run "shotseal approve".']);
   const approval = sign(config, { note: "ok", now: new Date(0) });
   assert.deepEqual(
     [approval.approvedBy, approval.approvedAt, approval.screenshots, approval.version, approval.note],
@@ -169,10 +169,10 @@ test("approval is refused for errors, tampering and unverified builds", () => {
   const tampered = proof(app());
   writeFileSync(join(tampered.dir, "raw/sv/iphone-6.9/01-home.png"), "x");
   assert.throws(() => sign(tampered.config), /changed after the proof was made/);
-  assert.throws(() => approve(load({ app: app() }), {}), /Run "shotproof run" first/);
+  assert.throws(() => approve(load({ app: app() }), {}), /Run "shotseal run" first/);
 });
 
-test("a manifest entry cannot name a path shotproof would not write", () => {
+test("a manifest entry cannot name a path shotseal would not write", () => {
   for (const edit of [
     (shot) => (shot.file = "../../app.json"),
     (shot) => (shot.screen = "../../x"),
@@ -184,7 +184,7 @@ test("a manifest entry cannot name a path shotproof would not write", () => {
     const manifest = JSON.parse(readFileSync(file, "utf8"));
     edit(manifest.screenshots[0]);
     writeFileSync(file, JSON.stringify(manifest));
-    assert.ok(verify(config).problems.some((problem) => problem.endsWith("the manifest entry is not one shotproof writes")));
+    assert.ok(verify(config).problems.some((problem) => problem.endsWith("the manifest entry is not one shotseal writes")));
   }
 });
 
@@ -201,7 +201,7 @@ test("exports only approved proofs, in the fastlane layout, and points out other
   mkdirSync(join(target, "de-DE"));
   writeFileSync(join(target, "de-DE", "old.png"), "kept");
   writeFileSync(join(target, "sv", "iphone-6.9-01-home.png"), "someone else's");
-  assert.throws(() => exportProof(config, { to: "fastlane" }), /iphone-6.9-01-home.png already exists and was not written by shotproof/);
+  assert.throws(() => exportProof(config, { to: "fastlane" }), /iphone-6.9-01-home.png already exists and was not written by shotseal/);
   assert.equal(readFileSync(join(target, "sv", "iphone-6.9-01-home.png"), "utf8"), "someone else's");
   rmSync(join(target, "sv", "iphone-6.9-01-home.png"));
   const result = exportProof(config, { to: "fastlane" });
@@ -234,7 +234,7 @@ test("exports for EAS: paths from the project directory, own files replaced, oth
   assert.equal(verify(load({ app: dir })).ok, true);
 
   // The next proof no longer covers Swedish: its exported files and their listing go.
-  writeFileSync(join(dir, "shotproof.config.json"), JSON.stringify({ locales: ["en-US"], screens: [{ id: "home", expect: "Home", caption: "Hello" }] }));
+  writeFileSync(join(dir, "shotseal.config.json"), JSON.stringify({ locales: ["en-US"], screens: [{ id: "home", expect: "Home", caption: "Hello" }] }));
   const second = proof(dir, { seed: 2 });
   sign(second.config);
   exportProof(second.config, { to: "eas" });
@@ -255,7 +255,7 @@ test("the EAS export needs store text for every locale it exports", () => {
 test("two runs cannot write one output directory, and a dead run's lock is taken over", async () => {
   const { config } = proof(app());
   await withLock(config.outDir, async () => {
-    await assert.rejects(withLock(config.outDir, () => {}), /Another shotproof run is using/);
+    await assert.rejects(withLock(config.outDir, () => {}), /Another shotseal run is using/);
   });
   writeFileSync(join(config.outDir, "lock"), "");
   await assert.rejects(withLock(config.outDir, () => {}), /If none is, delete/);
@@ -265,7 +265,7 @@ test("two runs cannot write one output directory, and a dead run's lock is taken
   // While one run is judging a dead lock, a second leaves it alone.
   writeFileSync(join(config.outDir, "lock"), "999999999");
   writeFileSync(join(config.outDir, "lock.takeover"), "1");
-  await assert.rejects(withLock(config.outDir, () => {}), /Another shotproof run is using/);
+  await assert.rejects(withLock(config.outDir, () => {}), /Another shotseal run is using/);
   assert.equal(readFileSync(join(config.outDir, "lock"), "utf8"), "999999999");
   rmSync(join(config.outDir, "lock.takeover"));
   // A run whose lock was taken from it does not remove the new owner's.
@@ -273,11 +273,11 @@ test("two runs cannot write one output directory, and a dead run's lock is taken
   assert.equal(readFileSync(join(config.outDir, "lock"), "utf8"), "1");
 });
 
-test("only an empty directory, or one shotproof made, becomes the output directory", async () => {
+test("only an empty directory, or one shotseal made, becomes the output directory", async () => {
   const dir = tmp();
   mkdirSync(join(dir, "stage-art"));
   writeFileSync(join(dir, "stage-art", "keep.psd"), "mine");
-  await assert.rejects(withLock(dir, () => {}), /has files in it but not the .shotproof-output file/);
+  await assert.rejects(withLock(dir, () => {}), /has files in it but not the .shotseal-output file/);
   const fresh = join(dir, "out");
   await withLock(fresh, () => {
     mkdirSync(join(fresh, "stage-notes"));
@@ -290,7 +290,7 @@ test("only an empty directory, or one shotproof made, becomes the output directo
 
 test("render refuses to restamp an old build after the build settings or the steps changed", { skip: process.platform !== "darwin" }, () => {
   const rewrite = (dir, change) => {
-    const file = join(dir, "shotproof.config.json");
+    const file = join(dir, "shotseal.config.json");
     const config = JSON.parse(readFileSync(file, "utf8"));
     change(config);
     writeFileSync(file, JSON.stringify(config));
@@ -303,7 +303,7 @@ test("render refuses to restamp an old build after the build settings or the ste
   proof(stepped);
   rewrite(stepped, (config) => (config.screens[0].steps = [{ scroll: "down" }]));
   assert.match(cli("render", "--app", stepped).stderr, /Locales, devices or steps changed since the capture/);
-  assert.ok(existsSync(join(stepped, ".shotproof", "proof", "manifest.json")));
+  assert.ok(existsSync(join(stepped, ".shotseal", "proof", "manifest.json")));
 });
 
 test("the EAS export changes nothing when the store file's screenshot lists are not lists", () => {
@@ -327,23 +327,23 @@ test("an unreadable list of earlier exports stops the export with what to do", (
   const { config } = proof(dir);
   sign(config);
   exportProof(config, { to: "fastlane" });
-  const ledger = join(dir, "fastlane", "screenshots", ".shotproof-export.json");
+  const ledger = join(dir, "fastlane", "screenshots", ".shotseal-export.json");
   for (const content of ["{", '{"files":"all"}', "[1]"]) {
     writeFileSync(ledger, content);
-    assert.throws(() => exportProof(config, { to: "fastlane" }), /Nothing was exported: .*\.shotproof-export\.json, the list of what the last export wrote, cannot be read/, content);
+    assert.throws(() => exportProof(config, { to: "fastlane" }), /Nothing was exported: .*\.shotseal-export\.json, the list of what the last export wrote, cannot be read/, content);
   }
 });
 
 test("the command line names an option it does not know and a proof that is missing", () => {
   const unknown = cli("lint", "--bogus");
   assert.equal(unknown.status, 1);
-  assert.match(unknown.stderr, /shotproof: Unknown option '--bogus'.* Run "shotproof --help"\./);
-  assert.match(cli("help").stdout, /Usage: shotproof <command>/);
+  assert.match(unknown.stderr, /shotseal: Unknown option '--bogus'.* Run "shotseal --help"\./);
+  assert.match(cli("help").stdout, /Usage: shotseal <command>/);
   const dir = app();
   for (const command of ["approve", "verify", "export"]) {
     const result = cli(command, "--app", dir, ...(command === "export" ? ["--to", "fastlane"] : []));
     assert.equal(result.status, 1, command);
-    assert.match(result.stderr + result.stdout, /No proof|no proof|shotproof run/, command);
+    assert.match(result.stderr + result.stdout, /No proof|no proof|shotseal run/, command);
   }
 });
 
@@ -364,7 +364,7 @@ test("the EAS export takes an earlier export's images off every list, also when 
   const store = JSON.parse(readFileSync(storeFile, "utf8"));
   store.apple.info.sv.screenshots.APP_IPHONE_65 = ["./marketing/sv/ipad-13/09-promo-deadbeef.png", "./old/a.png"];
   writeFileSync(storeFile, JSON.stringify(store));
-  writeFileSync(join(dir, "shotproof.config.json"), JSON.stringify({ locales: ["en-US"], screens: [{ id: "home", expect: "Home", caption: "Hello" }] }));
+  writeFileSync(join(dir, "shotseal.config.json"), JSON.stringify({ locales: ["en-US"], screens: [{ id: "home", expect: "Home", caption: "Hello" }] }));
   const second = proof(dir, { seed: 2 });
   sign(second.config);
   const result = exportProof(second.config, { to: "eas", dir: "shots" });
@@ -372,6 +372,6 @@ test("the EAS export takes an earlier export's images off every list, also when 
   assert.deepEqual(result.stale, ["./marketing/sv/ipad-13/09-promo-deadbeef.png", old]);
   assert.deepEqual(result.strays, ["./old/a.png"]);
   assert.match(read()["en-US"].screenshots.APP_IPHONE_67[0], /^\.\/shots\/en-US\/iphone-6\.9\/01-home-[0-9a-f]{8}\.png$/);
-  assert.deepEqual(readdirSync(dir).filter((name) => name.includes("shotproof-tmp")), []);
+  assert.deepEqual(readdirSync(dir).filter((name) => name.includes("shotseal-tmp")), []);
   assert.equal(verify(load({ app: dir })).ok, true);
 });

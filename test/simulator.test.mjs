@@ -199,7 +199,7 @@ test("sets the language before the first boot and always removes the simulator, 
     }, { sim, log() {}, screen: (t) => t.size, watch: (udid) => (calls.push("watch " + udid), () => calls.push("unwatch")) }),
     /capture failed/,
   );
-  assert.match(calls[2], /^create shotproof-[0-9a-f-]{36}$/);
+  assert.match(calls[2], /^create shotseal-[0-9a-f-]{36}$/);
   assert.deepEqual(calls.slice(3), ["watch " + id, "list devices", "boot " + id, "bootstatus " + id, "shutdown " + id, "delete " + id, "unwatch"]);
 });
 
@@ -225,7 +225,7 @@ test("accepts driver version 0.22 and later, and says how to get it", () => {
   const says = (version) => () => version + "\n";
   assert.equal(driverVersion("agent-device", says("0.22.4")), "0.22.4");
   assert.equal(driverVersion("agent-device", says("1.0.0")), "1.0.0");
-  assert.throws(() => driverVersion("agent-device", says("0.21.9")), /agent-device 0\.21\.9 is too old\. shotproof needs 0\.22 or later: npm install -g agent-device/);
+  assert.throws(() => driverVersion("agent-device", says("0.21.9")), /agent-device 0\.21\.9 is too old\. shotseal needs 0\.22 or later: npm install -g agent-device/);
   assert.throws(() => driverVersion("agent-device", () => { throw Object.assign(Error("x"), { code: "ENOENT" }); }), /is not installed\. Install it with: npm install -g agent-device/);
   assert.throws(() => driverVersion("agent-device", () => { throw Error("spawn EACCES"); }), /agent-device --version failed: spawn EACCES/);
   assert.throws(() => driverVersion("agent-device", says("nonsense")), /too old/);

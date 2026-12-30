@@ -32,7 +32,7 @@ export function approve(config, { code, by, note, allowUnverified = false, now =
   const manifest = readManifest(dir);
   const problems = [...checkFiles(dir, manifest), ...outdated(config, manifest)];
   if (!manifest.source.verified && !allowUnverified)
-    problems.push("the app was not built by shotproof from a commit. Pass --allow-unverified to approve anyway.");
+    problems.push("the app was not built by shotseal from a commit. Pass --allow-unverified to approve anyway.");
   if (problems.length) throw Error("Cannot approve:\n  - " + problems.join("\n  - "));
   const digest = manifestDigest(dir);
   if (String(code ?? "").trim().toLowerCase() !== approvalCode(digest))
@@ -59,7 +59,7 @@ export function verify(config, { commit = false } = {}) {
   const manifest = readManifest(dir);
   const problems = [...checkFiles(dir, manifest), ...outdated(config, manifest)];
   let approval = null;
-  if (!existsSync(approvalFile(config.outDir))) problems.push('nobody has approved the proof. Run "shotproof approve".');
+  if (!existsSync(approvalFile(config.outDir))) problems.push('nobody has approved the proof. Run "shotseal approve".');
   else {
     approval = JSON.parse(readFileSync(approvalFile(config.outDir), "utf8"));
     if (approval.manifest !== manifestDigest(dir))

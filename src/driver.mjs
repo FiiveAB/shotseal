@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
 // Drives the simulator through agent-device (https://github.com/callstack/agent-device).
-// shotproof only asks it for the accessibility tree and for taps and scrolls,
+// shotseal only asks it for the accessibility tree and for taps and scrolls,
 // and does its own matching: the driver's text search matches substrings,
 // including the app's own name, which is too loose for a check.
 
@@ -93,7 +93,7 @@ export function tapPoint(state, target) {
   return { point: [String(middle(x, width, state.viewport.width)), String(middle(y, height, state.viewport.height))] };
 }
 
-const defaultBin = () => process.env.SHOTPROOF_DRIVER ?? "agent-device";
+const defaultBin = () => process.env.SHOTSEAL_DRIVER ?? "agent-device";
 const missing = 'The simulator driver "agent-device" is not installed. Install it with: npm install -g agent-device';
 
 // Version 0.22 is the first that reports what is in front of the app.
@@ -106,7 +106,7 @@ export function driverVersion(bin = defaultBin(), exec = execFileSync) {
   }
   const [, major, minor] = (/(\d+)\.(\d+)/.exec(version) ?? []).map(Number);
   if (!(major > 0 || minor >= 22))
-    throw Error(`agent-device ${version} is too old. shotproof needs 0.22 or later: npm install -g agent-device`);
+    throw Error(`agent-device ${version} is too old. shotseal needs 0.22 or later: npm install -g agent-device`);
   return version;
 }
 
@@ -119,7 +119,7 @@ export function connect({
   exec = execFileSync,
   pause = sleep,
 }) {
-  const session = "shotproof-" + randomUUID();
+  const session = "shotseal-" + randomUUID();
   const run = (...args) => {
     try {
       return String(
@@ -141,7 +141,7 @@ export function connect({
     const nodes = data.nodes ?? [];
     // Without these fields a wrong or cut-off screen could pass unnoticed.
     if (!data.viewport || data.presentedSurface === undefined || typeof data.truncated !== "boolean")
-      throw Error("agent-device did not report the screen size, what is in front and whether the screen was read in full. shotproof needs version 0.22 or later, and was tested with 0.22.");
+      throw Error("agent-device did not report the screen size, what is in front and whether the screen was read in full. shotseal needs version 0.22 or later, and was tested with 0.22.");
     return {
       nodes,
       viewport: data.viewport,

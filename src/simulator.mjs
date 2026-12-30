@@ -120,7 +120,7 @@ function guard(udid) {
 // always removes it.
 export async function withSimulator(display, locale, use, { sim = simctl, log = console.log, screen, watch = guard } = {}) {
   const { runtime, type } = resolve(display, sim, screen);
-  const udid = sim("create", "shotproof-" + randomUUID(), type.identifier, runtime.identifier);
+  const udid = sim("create", "shotseal-" + randomUUID(), type.identifier, runtime.identifier);
   if (!uuid.test(udid)) throw Error("simctl create returned an unexpected identifier");
   log(`Simulator ${type.name}, iOS ${runtime.version}, ${locale}`);
   const unwatch = watch(udid);

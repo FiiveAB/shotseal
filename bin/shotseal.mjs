@@ -6,7 +6,7 @@ main(process.argv.slice(2)).then(
     process.exitCode = code ?? 0;
   },
   (error) => {
-    console.error("shotproof: " + (error?.message ?? error));
+    console.error("shotseal: " + (error?.message ?? error));
     process.exitCode = 1;
   },
 );

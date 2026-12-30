@@ -6,7 +6,7 @@ import { app, cli, png, tmp } from "./helpers.mjs";
 
 const mac = process.platform === "darwin";
 const dir = tmp();
-process.env.SHOTPROOF_CACHE = join(dir, "cache");
+process.env.SHOTSEAL_CACHE = join(dir, "cache");
 const { preflight, render } = await import("../src/render.mjs");
 
 const theme = { layout: "caption-top", background: "1B1B2F", text: "FFFFFF", accent: "FFBD46", font: "default", frame: "101014", brand: true };
@@ -64,29 +64,29 @@ test("finds a caption that does not fit before anything is built, and names the 
 
 test("init writes a starting point that loads, and keeps the output out of Git", () => {
   const appDir = app({ store: true });
-  rmSync(join(appDir, "shotproof.config.json"));
+  rmSync(join(appDir, "shotseal.config.json"));
   writeFileSync(join(appDir, ".gitignore"), "node_modules");
-  assert.match(cli("init", "--app", appDir).stdout, /Added \.shotproof\/ to/);
-  assert.equal(readFileSync(join(appDir, ".gitignore"), "utf8"), "node_modules\n.shotproof/\n");
-  const file = join(appDir, "shotproof.config.json");
-  assert.match(cli("lint", "--app", appDir).stderr, /screens\[0\]\.expect is still the placeholder from "shotproof init"/);
+  assert.match(cli("init", "--app", appDir).stdout, /Added \.shotseal\/ to/);
+  assert.equal(readFileSync(join(appDir, ".gitignore"), "utf8"), "node_modules\n.shotseal/\n");
+  const file = join(appDir, "shotseal.config.json");
+  assert.match(cli("lint", "--app", appDir).stderr, /screens\[0\]\.expect is still the placeholder from "shotseal init"/);
   const written = JSON.parse(readFileSync(file, "utf8"));
   written.screens[0] = { ...written.screens[0], expect: "Hem", caption: "Hej" };
   writeFileSync(file, JSON.stringify(written));
   // The locales come from the store file, not from the template.
   assert.match(cli("lint", "--app", appDir).stdout, /Store text and captions are within the limits/);
   assert.match(cli("init", "--app", appDir).stderr, /already exists/);
-  assert.equal(readFileSync(join(appDir, ".gitignore"), "utf8"), "node_modules\n.shotproof/\n");
-  assert.match(cli("approve", "--app", appDir).stderr, /No proof in .*\.shotproof\/proof\. Run "shotproof run" first\./);
+  assert.equal(readFileSync(join(appDir, ".gitignore"), "utf8"), "node_modules\n.shotseal/\n");
+  assert.match(cli("approve", "--app", appDir).stderr, /No proof in .*\.shotseal\/proof\. Run "shotseal run" first\./);
 });
 
 test("the command line explains itself and fails with a reason", () => {
-  assert.match(cli("--help").stdout, /Usage: shotproof <command>/);
+  assert.match(cli("--help").stdout, /Usage: shotseal <command>/);
   assert.match(cli("--version").stdout, /^\d+\.\d+\.\d+\n$/);
   const unknown = cli("upload");
   assert.equal(unknown.status, 1);
-  assert.match(unknown.stderr, /shotproof: Unknown command "upload"/);
+  assert.match(unknown.stderr, /shotseal: Unknown command "upload"/);
   const missing = cli("lint", "--app", dir);
   assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /Run "shotproof init"/);
+  assert.match(missing.stderr, /Run "shotseal init"/);
 });

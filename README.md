@@ -1,19 +1,19 @@
-# shotproof
+# shotseal
 
-[![test](https://github.com/FiiveAB/shotproof/actions/workflows/test.yml/badge.svg)](https://github.com/FiiveAB/shotproof/actions/workflows/test.yml)
+[![test](https://github.com/FiiveAB/shotseal/actions/workflows/test.yml/badge.svg)](https://github.com/FiiveAB/shotseal/actions/workflows/test.yml)
 
 App Store screenshots for Expo apps, built from an exact commit, checked, and approved before anything is uploaded.
 
 ```
-shotproof run       build the commit, capture every screen in every language, render, write the proof
-shotproof approve   sign off on exactly those files, with the code shown on the review page
-shotproof verify    exits 0 only while the approved files, captions and store text are unchanged
-shotproof export    copies the approved images to where fastlane or EAS uploads from
+shotseal run       build the commit, capture every screen in every language, render, write the proof
+shotseal approve   sign off on exactly those files, with the code shown on the review page
+shotseal verify    exits 0 only while the approved files, captions and store text are unchanged
+shotseal export    copies the approved images to where fastlane or EAS uploads from
 ```
 
 A *proof* is the folder a run writes: the images, a record of what they were made from, and one page to review them on.
 
-It needs macOS with Xcode and Node 22.13 or later. It has no npm dependencies. shotproof itself uploads nothing and holds no App Store Connect credentials; what your app's own build steps do is under [Limits](#limits).
+It needs macOS with Xcode and Node 22.13 or later. It has no npm dependencies. shotseal itself uploads nothing and holds no App Store Connect credentials; what your app's own build steps do is under [Limits](#limits).
 
 ## Why
 
@@ -24,48 +24,48 @@ Screenshot tools take pictures of whatever app happens to be installed in whatev
 - Did someone change a caption after the images were reviewed?
 - Does the Swedish set really show the Swedish app?
 
-shotproof answers them by construction. The app is built from the committed tree. Every image is recorded with its hash next to the commit, the lockfile hash, the hashes of the JavaScript bundle and the binary, and the Xcode and iOS versions. An approval names that record by hash, so it stops being valid the moment an image, a caption or the store text changes. The language of a set is checked when `expect` has one text per language.
+shotseal answers them by construction. The app is built from the committed tree. Every image is recorded with its hash next to the commit, the lockfile hash, the hashes of the JavaScript bundle and the binary, and the Xcode and iOS versions. An approval names that record by hash, so it stops being valid the moment an image, a caption or the store text changes. The language of a set is checked when `expect` has one text per language.
 
 ## What a run does
 
 1. **Lint.** The store text in `store.config.json` and the captions are checked before any time is spent building, and every caption is test-rendered to see that it fits. The simulator driver is checked here too.
 2. **Build.** `git archive` of `HEAD` into a temporary directory, a frozen lockfile install, `expo prebuild`, `pod install`, and a Release simulator build. Uncommitted files are not in it. The build tools get a small fixed environment instead of your shell's. `expo-updates` is switched off in this build, so the app runs the committed JavaScript. The result is cached per commit, toolchain and build settings.
-3. **Capture.** For each display and language a new simulator is created, set to that language and region before its first boot, used and deleted. Nothing carries over between languages, and the system's own text, such as the date in the iPad status bar, is in the right language too. The status bar shows 9:41 with full signal and battery. The app is installed, its bundle and binary hashes are compared with the build, and it is walked through your steps. Before each picture shotproof waits for the screen to stop moving and checks that the expected text is on screen, that no system dialog or other app is in front, that the app has not restarted, and that no React Native developer UI is visible. Two identical pictures in one set fail the run.
+3. **Capture.** For each display and language a new simulator is created, set to that language and region before its first boot, used and deleted. Nothing carries over between languages, and the system's own text, such as the date in the iPad status bar, is in the right language too. The status bar shows 9:41 with full signal and battery. The app is installed, its bundle and binary hashes are compared with the build, and it is walked through your steps. Before each picture shotseal waits for the screen to stop moving and checks that the expected text is on screen, that no system dialog or other app is in front, that the app has not restarted, and that no React Native developer UI is visible. Two identical pictures in one set fail the run.
 4. **Render.** Each capture is composed with its caption into an image of the exact store size, RGB without alpha.
-5. **Proof.** `.shotproof/proof/` gets the images, `manifest.json` and `index.html`, a single page to review everything per language. The previous proof is kept as `proof.previous`.
+5. **Proof.** `.shotseal/proof/` gets the images, `manifest.json` and `index.html`, a single page to review everything per language. The previous proof is kept as `proof.previous`.
 
 ## Quick start
 
 Before you start you need an Expo app in a Git repository with a committed lockfile, Xcode with an iOS simulator runtime, and CocoaPods. The full list is under [Requirements](#requirements).
 
-shotproof is not on npm yet. Install it from a clone, once:
+shotseal is not on npm yet. Install it from a clone, once:
 
 ```sh
-git clone https://github.com/FiiveAB/shotproof.git
-cd shotproof && npm link && cd ..
+git clone https://github.com/FiiveAB/shotseal.git
+cd shotseal && npm link && cd ..
 npm install --global agent-device
 ```
 
 Then, in your app's directory, the one with `app.json`:
 
 ```sh
-shotproof init      # writes shotproof.config.json and adds .shotproof/ to .gitignore
+shotseal init      # writes shotseal.config.json and adds .shotseal/ to .gitignore
 ```
 
-Open `shotproof.config.json` and describe your screens; see [Writing your first screen](#writing-your-first-screen). Until you do, `doctor`, `lint` and `run` say the file still holds the placeholder. Commit it and `.gitignore`. Then:
+Open `shotseal.config.json` and describe your screens; see [Writing your first screen](#writing-your-first-screen). Until you do, `doctor`, `lint` and `run` say the file still holds the placeholder. Commit it and `.gitignore`. Then:
 
 ```sh
-shotproof doctor    # checks Xcode, simulators, the driver, the configuration, Git and the lockfile
-shotproof lint      # checks store text and captions, in seconds
-shotproof run       # the first run builds the app, which takes a while
-open .shotproof/proof/index.html
-shotproof approve   # asks for the approval code shown on that page
-shotproof export --to fastlane   # or --to eas, which needs store text in store.config.json
+shotseal doctor    # checks Xcode, simulators, the driver, the configuration, Git and the lockfile
+shotseal lint      # checks store text and captions, in seconds
+shotseal run       # the first run builds the app, which takes a while
+open .shotseal/proof/index.html
+shotseal approve   # asks for the approval code shown on that page
+shotseal export --to fastlane   # or --to eas, which needs store text in store.config.json
 ```
 
 The run builds what is committed. A change to the app that is not committed is not in the pictures. The configuration itself is read from disk, so you can edit it and run again without a commit.
 
-There is a full configuration in [`examples/shotproof.config.json`](examples/shotproof.config.json), and [`skills/shotproof/SKILL.md`](skills/shotproof/SKILL.md) tells a coding agent how to use shotproof and where to stop: approving stays with a person.
+There is a full configuration in [`examples/shotseal.config.json`](examples/shotseal.config.json), and [`skills/shotseal/SKILL.md`](skills/shotseal/SKILL.md) tells a coding agent how to use shotseal and where to stop: approving stays with a person.
 
 ## Writing your first screen
 
@@ -93,7 +93,7 @@ Start with one screen, one language and one display: set `"locales": ["en-US"]` 
 
 ## When a run fails
 
-A failure during the capture names the screen and the language, and the step when a step failed. `.shotproof/failure.png` is then a picture of what the simulator showed at that moment; open it first.
+A failure during the capture names the screen and the language, and the step when a step failed. `.shotseal/failure.png` is then a picture of what the simulator showed at that moment; open it first.
 
 | Message | Usual cause |
 | --- | --- |
@@ -113,7 +113,7 @@ The lines shown after a failed build step, and the log file, are what your build
 
 ## Configuration
 
-`shotproof.config.json`, next to `app.json`:
+`shotseal.config.json`, next to `app.json`:
 
 ```json
 {
@@ -156,17 +156,17 @@ The lines shown after a failed build step, and the log file, are what your build
 | `build.passEnv` | names of variables to pass through from your shell, such as a registry token | none |
 | `build.scheme`, `build.configuration` | Xcode scheme and configuration | the workspace name, `Release` |
 | `metadata` | path to the store text, relative to the app directory, or `false` | `store.config.json` |
-| `app`, `out` | the app directory and the output directory, relative to this file | this directory, `.shotproof` |
+| `app`, `out` | the app directory and the output directory, relative to this file | this directory, `.shotseal` |
 
 A key that is not in this table is an error, also inside `theme`, `build` and a screen.
 
 A `tap`, `wait` or `expect` is a visible text or accessibility label, a map from locale to text, or `{ "id": "testID" }`. A `tap` needs the whole label, or a whole comma-separated part of it, and exactly one control on screen that has it; with two, such as a button "Explore" and a tab "Explore, tab, 2 of 3", the run stops and asks for a `testID`. Spaces of any kind and invisible formatting marks are ignored when texts are compared. A comma inside a number does not separate: `5` is not a part of `1,5`, and `500` is not a part of `1 500`. `wait` and `expect` also accept the text as whole words inside a longer label; in languages written without spaces between words, any occurrence counts. Screens run in order and each one continues from where the last one ended.
 
-A `link` to your app's own URL scheme makes iOS ask "Open in …?" the first time on a new simulator. shotproof answers that question and no other. A permission question stays on screen and fails the run; see [Limits](#limits) for the app's own dialogs.
+A `link` to your app's own URL scheme makes iOS ask "Open in …?" the first time on a new simulator. shotseal answers that question and no other. A permission question stays on screen and fails the run; see [Limits](#limits) for the app's own dialogs.
 
 The configuration is committed, so it is no place for secrets. Name a secret variable in `build.passEnv` and keep its value in your shell or CI.
 
-Use `--config`, `--app` and `--out` to keep the configuration or the output outside the app directory. The output directory must be empty or made by shotproof.
+Use `--config`, `--app` and `--out` to keep the configuration or the output outside the app directory. The output directory must be empty or made by shotseal.
 
 ### Which sizes Apple requires
 
@@ -194,11 +194,11 @@ iPhone Duo sizes are not supported. Apple's page says Duo screenshots are requir
 
 ### Approving
 
-The review page shows every image, the store text per language and, under "Other store settings", the rest of the store file, such as URLs and categories. Two things in that file are not shown: the values under `apple.review` (the review contact and the demo account appear only as "set, not shown", so no password ends up in the proof; the manifest does hold a hash that covers them, so do not publish a proof if the demo password is easy to guess), and the screenshot lists the EAS export writes. At the top is an approval code, the first eight characters of the manifest's hash. `shotproof approve` asks for it, or takes it as `--code`. A proof made after you opened the page has another code, so you cannot approve images you have not seen by accident. The approval is written to `.shotproof/approval.json` with the manifest hash, a name (`--by`, else `git config user.name`) and the time.
+The review page shows every image, the store text per language and, under "Other store settings", the rest of the store file, such as URLs and categories. Two things in that file are not shown: the values under `apple.review` (the review contact and the demo account appear only as "set, not shown", so no password ends up in the proof; the manifest does hold a hash that covers them, so do not publish a proof if the demo password is easy to guess), and the screenshot lists the EAS export writes. At the top is an approval code, the first eight characters of the manifest's hash. `shotseal approve` asks for it, or takes it as `--code`. A proof made after you opened the page has another code, so you cannot approve images you have not seen by accident. The approval is written to `.shotseal/approval.json` with the manifest hash, a name (`--by`, else `git config user.name`) and the time.
 
 This guards against mistakes, not against a determined person or script: anyone who can read the page can read the code.
 
-`shotproof verify` fails if
+`shotseal verify` fails if
 
 - an image was edited, added or removed, or the review page is not the one the manifest gives,
 - a caption, the theme, the build settings or anything in `store.config.json` changed, including the values under `apple.review`. The screenshot lists the EAS export writes there do not count: the sets for the configured devices and languages, and any path shaped like an export's file name (`…/<locale>/<device>/NN-id-<hash>.png`), wherever it is listed. Any other screenshot path added by hand does count,
@@ -206,15 +206,15 @@ This guards against mistakes, not against a determined person or script: anyone 
 - a new proof replaced the approved one,
 - with `--commit`: `HEAD` is not the commit the proof was built from.
 
-`shotproof export` refuses to copy anything unless `verify` passes.
+`shotseal export` refuses to copy anything unless `verify` passes.
 
-After changing only a caption or the theme, `shotproof render` redoes the images from the last capture in seconds. The proof gets a new code and has to be reviewed again. After a change to the steps, the `expect` texts, screen ids, locales, devices, appearance, launch arguments, build settings, version or app name, `render` refuses and asks for a new run.
+After changing only a caption or the theme, `shotseal render` redoes the images from the last capture in seconds. The proof gets a new code and has to be reviewed again. After a change to the steps, the `expect` texts, screen ids, locales, devices, appearance, launch arguments, build settings, version or app name, `render` refuses and asks for a new run.
 
-`--app-path <.app>` makes a run use a simulator build you made yourself, which is quicker while you are writing the steps. shotproof cannot tell what such a build was made from, so the proof says `"verified": false` and approving it needs `--allow-unverified`. Make the images you upload with a normal run.
+`--app-path <.app>` makes a run use a simulator build you made yourself, which is quicker while you are writing the steps. shotseal cannot tell what such a build was made from, so the proof says `"verified": false` and approving it needs `--allow-unverified`. Make the images you upload with a normal run.
 
 ## Text checks
 
-`shotproof lint` needs no simulator and runs on any platform, so it fits in a pull request check. On macOS it also test-renders every caption to see that it fits. For every locale in `store.config.json` it checks
+`shotseal lint` needs no simulator and runs on any platform, so it fits in a pull request check. On macOS it also test-renders every caption to see that it fits. For every locale in `store.config.json` it checks
 
 - length of name (2 to 30), subtitle (30), promotional text (170), description (4000) and release notes (4000) in characters, and keywords (100) in bytes, which is what App Store Connect counts,
 - that the locale code exists in App Store Connect,
@@ -225,22 +225,22 @@ It warns, without failing, about wording that App Review commonly questions: pri
 
 ## Exporting
 
-- `shotproof export --to fastlane` writes `fastlane/screenshots/<locale>/…png`, the layout `fastlane deliver` reads. `--dir` gives another directory, relative to the app directory. It warns about other images anywhere in that directory, because `deliver` would upload them too, and refuses to overwrite a file it did not write.
-- `shotproof export --to eas` writes `store/screenshots/…` and lists the files under `apple.info.<locale>.screenshots` in `store.config.json`, which `eas metadata:push` uploads (use eas-cli 18.6 or later). This rewrites `store.config.json`. It needs store text for each exported locale in that file. If `eas.json` sets `metadataPath`, give the same path as `metadata`. File names carry the content hash, because EAS skips a file whose name and size are unchanged. Screenshot sets for other display types are left as they are, and the export warns about them: EAS uploads those images too, and nobody has looked at them here. One exception: a path with an export's file name (`…/<locale>/<device>/NN-id-<hash>.png`) that this export did not write is taken off the lists, wherever it stands, because the approval does not cover it. So use one configuration per store file: two configurations that export to the same file take each other's images off.
+- `shotseal export --to fastlane` writes `fastlane/screenshots/<locale>/…png`, the layout `fastlane deliver` reads. `--dir` gives another directory, relative to the app directory. It warns about other images anywhere in that directory, because `deliver` would upload them too, and refuses to overwrite a file it did not write.
+- `shotseal export --to eas` writes `store/screenshots/…` and lists the files under `apple.info.<locale>.screenshots` in `store.config.json`, which `eas metadata:push` uploads (use eas-cli 18.6 or later). This rewrites `store.config.json`. It needs store text for each exported locale in that file. If `eas.json` sets `metadataPath`, give the same path as `metadata`. File names carry the content hash, because EAS skips a file whose name and size are unchanged. Screenshot sets for other display types are left as they are, and the export warns about them: EAS uploads those images too, and nobody has looked at them here. One exception: a path with an export's file name (`…/<locale>/<device>/NN-id-<hash>.png`) that this export did not write is taken off the lists, wherever it stands, because the approval does not cover it. So use one configuration per store file: two configurations that export to the same file take each other's images off.
 
-An export removes only the files a previous export wrote. It keeps their names in `.shotproof-export.json` in the export directory; commit that file with the images or leave both out. Each copy is compared with the approved hash as it is written. After that the copies are not checked again, so do not edit them, and export right before you upload.
+An export removes only the files a previous export wrote. It keeps their names in `.shotseal-export.json` in the export directory; commit that file with the images or leave both out. Each copy is compared with the approved hash as it is written. After that the copies are not checked again, so do not edit them, and export right before you upload.
 
-## What is in `.shotproof/`
+## What is in `.shotseal/`
 
-Screenshots of an unreleased version, the raw captures, a picture of the simulator from the last failed run (`failure.png`), the previous proof, the store text and settings as listed on the review page, and `approval.json` with the approver's name. Keep it out of Git; `shotproof init` adds it to `.gitignore`.
+Screenshots of an unreleased version, the raw captures, a picture of the simulator from the last failed run (`failure.png`), the previous proof, the store text and settings as listed on the review page, and `approval.json` with the approver's name. Keep it out of Git; `shotseal init` adds it to `.gitignore`.
 
-The cache is `~/Library/Caches/shotproof`. `SHOTPROOF_CACHE` moves it; give an absolute path to an empty directory. It holds the five most recently used builds (`builds/`), the ten most recent build logs (`logs/`, whatever the build tools printed), the compiled image renderer (`bin/`), and during a build a copy of the committed source with its installed packages (`work/`). An interrupted build leaves that copy behind until a later build, at least a day after, removes it. Deleting the whole directory is safe.
+The cache is `~/Library/Caches/shotseal`. `SHOTSEAL_CACHE` moves it; give an absolute path to an empty directory. It holds the five most recently used builds (`builds/`), the ten most recent build logs (`logs/`, whatever the build tools printed), the compiled image renderer (`bin/`), and during a build a copy of the committed source with its installed packages (`work/`). An interrupted build leaves that copy behind until a later build, at least a day after, removes it. Deleting the whole directory is safe.
 
 ## How it compares
 
 Compared by reading each tool's README and source in December 2026, except fastlane, which is from its documentation. Check their current state before you choose.
 
-| | shotproof | [fastlane](https://docs.fastlane.tools) snapshot, frameit, deliver | [goldie](https://github.com/software-mansion-labs/goldie) | [asc](https://github.com/rorkai/App-Store-Connect-CLI) (App Store Connect CLI) |
+| | shotseal | [fastlane](https://docs.fastlane.tools) snapshot, frameit, deliver | [goldie](https://github.com/software-mansion-labs/goldie) | [asc](https://github.com/rorkai/App-Store-Connect-CLI) (App Store Connect CLI) |
 | --- | --- | --- | --- | --- |
 | Builds from the committed tree, not the working directory | yes | no | no, takes a built app | no, captures an installed app |
 | Records commit, bundle hash and binary hash with each image | yes | no | no | no |
@@ -254,7 +254,7 @@ Compared by reading each tool's README and source in December 2026, except fastl
 | Android | no | a separate tool | yes | no |
 | Apps that are not Expo | no | yes | yes | yes |
 
-Use those tools when you need uploads, real device frames, videos, Android or a native app. shotproof does one narrower thing: it makes the images traceable to a commit and keeps an approval attached to exactly what was reviewed. Its fastlane export is the layout `deliver` reads.
+Use those tools when you need uploads, real device frames, videos, Android or a native app. shotseal does one narrower thing: it makes the images traceable to a commit and keeps an approval attached to exactly what was reviewed. Its fastlane export is the layout `deliver` reads.
 
 ## Limits
 
@@ -271,18 +271,18 @@ Use those tools when you need uploads, real device frames, videos, Android or a 
 - The app is started with the system language set. An app with its own language switch needs a launch argument or deep link in `launchArgs` or `steps`.
 - A system permission dialog fails the run. There is no setting to grant permissions in advance, so keep such screens out of the flow.
 - Anything the driver reports as presented over the app fails the run too. That may include the app's own alerts and modal screens; this has not been tested.
-- When agent-device falls back to its slower way of reading the screen it cannot tell what is in front, and shotproof fails the screen rather than guess. This was seen with the keyboard up, and on a machine under very heavy load.
+- When agent-device falls back to its slower way of reading the screen it cannot tell what is in front, and shotseal fails the screen rather than guess. This was seen with the keyboard up, and on a machine under very heavy load.
 - Captures are not pixel-identical between machines or iOS versions.
 - The simulator's own chrome is in the picture as it is. On the iOS 27 simulator an iPad capture has the app's name in the status bar and a resize handle in one corner. The iPad status bar also shows the date of the day the picture was taken; the simulator does not let a tool fix it, so iPad captures differ from day to day.
 - The EAS and fastlane exports follow the documented layouts. They have not been tested against a live upload by this project.
 - Each display and language costs one to two minutes for the new simulator and the driver to start. The first build of a commit takes as long as any clean Release build, often 10 to 20 minutes.
-- An interrupted run leaves its simulator to a small watchdog process, which deletes it within half a minute. `shotproof doctor` lists any that are left. The agent-device session of that run stays open.
+- An interrupted run leaves its simulator to a small watchdog process, which deletes it within half a minute. `shotseal doctor` lists any that are left. The agent-device session of that run stays open.
 
 ## Requirements
 
 - macOS, Xcode with an iOS simulator runtime, CocoaPods
 - Node 22.13 or later
-- [agent-device](https://github.com/callstack/agent-device) 0.22 or later on `PATH`, or its path in `SHOTPROOF_DRIVER` (tested with 0.22.4)
+- [agent-device](https://github.com/callstack/agent-device) 0.22 or later on `PATH`, or its path in `SHOTSEAL_DRIVER` (tested with 0.22.4)
 - a Git repository with a committed lockfile
 
 ## Development
@@ -295,4 +295,4 @@ The tests use synthetic images and fake build tools. No simulator is started. Se
 
 ## License
 
-MIT. shotproof is not affiliated with Apple. App Store is a service mark of Apple Inc.; iPhone, iPad and Xcode are trademarks of Apple Inc.
+MIT. shotseal is not affiliated with Apple. App Store is a service mark of Apple Inc.; iPhone, iPad and Xcode are trademarks of Apple Inc.

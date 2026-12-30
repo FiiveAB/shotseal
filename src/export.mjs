@@ -5,7 +5,7 @@ import { easImagePath, exportedPath } from "./config.mjs";
 import { verify } from "./approve.mjs";
 import { fileDigest } from "./png.mjs";
 
-const LEDGER = ".shotproof-export.json";
+const LEDGER = ".shotseal-export.json";
 const number = (shot) => String(shot.index).padStart(2, "0");
 
 const listed = (dir) => {
@@ -32,7 +32,7 @@ function replace(dir, writes) {
   const before = listed(dir);
   const taken = writes.map(([path]) => path).filter((path) => !before.includes(path) && existsSync(join(dir, path)));
   if (taken.length)
-    throw Error(`Nothing was exported: ${join(dir, taken[0])} already exists and was not written by shotproof. Move it away first.`);
+    throw Error(`Nothing was exported: ${join(dir, taken[0])} already exists and was not written by shotseal. Move it away first.`);
   mkdirSync(dir, { recursive: true });
   saveLedger(dir, [...new Set([...before, ...writes.map(([path]) => path)])]);
   for (const path of before) rmSync(join(dir, path), { force: true });
@@ -41,7 +41,7 @@ function replace(dir, writes) {
     copyFileSync(source, join(dir, path));
     // The copy, not the source, is what gets uploaded.
     if (fileDigest(join(dir, path)) !== digest)
-      throw Error(`${source} changed while it was being exported. Run "shotproof verify" and export again.`);
+      throw Error(`${source} changed while it was being exported. Run "shotseal verify" and export again.`);
   }
   return before;
 }
@@ -124,7 +124,7 @@ function eas(config, manifest, proof, target) {
   // The copy holds everything the store file does, so it keeps that file's
   // permissions and does not stay behind.
   const real = realpathSync(storeFile);
-  const copy = real + ".shotproof-tmp";
+  const copy = real + ".shotseal-tmp";
   try {
     writeFileSync(copy, JSON.stringify(store, null, 2) + "\n", { mode: statSync(real).mode & 0o777 });
     renameSync(copy, real);

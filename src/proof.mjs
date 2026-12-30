@@ -68,7 +68,7 @@ export function originOf(config, build, environment) {
 export function manifestFor({ config, origin, shots, findings }) {
   return {
     schema: SCHEMA,
-    shotproof: VERSION,
+    shotseal: VERSION,
     rules: DATA_VERSION,
     ...origin,
     config: config.hash,
@@ -97,10 +97,10 @@ export const approvalCode = (digest) => digest.slice(0, 8);
 
 export function readManifest(dir) {
   const file = join(dir, "manifest.json");
-  if (!existsSync(file)) throw Error(`No proof in ${dir}. Run "shotproof run" first.`);
+  if (!existsSync(file)) throw Error(`No proof in ${dir}. Run "shotseal run" first.`);
   const manifest = JSON.parse(readFileSync(file, "utf8"));
   if (manifest.schema !== SCHEMA)
-    throw Error(`The proof was made by another version of shotproof (schema ${manifest.schema}). Run "shotproof run" again.`);
+    throw Error(`The proof was made by another version of shotseal (schema ${manifest.schema}). Run "shotseal run" again.`);
   return manifest;
 }
 
@@ -120,7 +120,7 @@ function files(dir, base = dir) {
 // that was captured.
 export function rawFile(dir, shot) {
   if (shot.raw !== imagePath("raw", shot) || !within(shot.raw) || fileDigest(join(dir, shot.raw)) !== shot.rawSha256)
-    throw Error(`${shot.raw} changed after it was captured. Run "shotproof run".`);
+    throw Error(`${shot.raw} changed after it was captured. Run "shotseal run".`);
   return join(dir, shot.raw);
 }
 
@@ -140,7 +140,7 @@ export function checkFiles(dir, manifest) {
       shot.file !== imagePath("screenshots", shot) ||
       shot.raw !== imagePath("raw", shot)
     ) {
-      problems.push(`${where}: the manifest entry is not one shotproof writes`);
+      problems.push(`${where}: the manifest entry is not one shotseal writes`);
       continue;
     }
     for (const [path, digest, store] of [
@@ -179,7 +179,7 @@ export function reviewPage(manifest, digest) {
   const commit = source.commit ? source.commit.slice(0, 12) : "unknown";
   const notes = [];
   if (!source.verified)
-    notes.push("The app was built outside shotproof, so nothing ties it to the commit shown.");
+    notes.push("The app was built outside shotseal, so nothing ties it to the commit shown.");
   if (source.dirty)
     notes.push("The working tree had uncommitted changes. They are not in the build.");
   const list = (items, kind) =>
@@ -242,8 +242,8 @@ img { display: block; height: 520px; width: auto; border-radius: 10px; border: 1
 figcaption { color: var(--soft); font-size: 12px; margin-top: 6px; }
 </style>
 <h1>${escape(app.name)} ${escape(app.version)} (${escape(app.build)})</h1>
-<p class="meta">${escape(app.bundleId)} · commit ${escape(commit)} · ${escape(build.xcode)} · ${escape(manifest.capture.appearance)} appearance<br>JavaScript ${escape(build.js.slice(0, 16))} · binary ${escape(build.executable.slice(0, 16))} · shotproof ${escape(manifest.shotproof)}, App Store rules as of ${escape(manifest.rules)}</p>
-<p class="code">Approval code <b>${escape(approvalCode(digest))}</b> <span>shotproof approve asks for it</span></p>
+<p class="meta">${escape(app.bundleId)} · commit ${escape(commit)} · ${escape(build.xcode)} · ${escape(manifest.capture.appearance)} appearance<br>JavaScript ${escape(build.js.slice(0, 16))} · binary ${escape(build.executable.slice(0, 16))} · shotseal ${escape(manifest.shotseal)}, App Store rules as of ${escape(manifest.rules)}</p>
+<p class="code">Approval code <b>${escape(approvalCode(digest))}</b> <span>shotseal approve asks for it</span></p>
 ${list(notes, "notes")}${list(findings.errors, "errors")}${list(findings.warnings, "warnings")}
 ${sections.join("\n")}
 </html>
@@ -287,21 +287,21 @@ const alive = (pid) => {
   }
 };
 
-const MARKER = ".shotproof-output";
+const MARKER = ".shotseal-output";
 
 // Two runs writing one output directory would mix their images. The
-// directory must also be shotproof's own: runs move and delete what is in it.
+// directory must also be shotseal's own: runs move and delete what is in it.
 export async function withLock(outDir, use) {
   mkdirSync(outDir, { recursive: true, mode: 0o700 });
   if (!existsSync(join(outDir, MARKER))) {
     // Another run starting at the same moment may have put its marker and lock there.
     if (readdirSync(outDir).some((name) => ![MARKER, "lock", "lock.takeover"].includes(name)))
-      throw Error(`${outDir} has files in it but not the ${MARKER} file shotproof leaves in its output, so it may be someone else's. Choose an empty output directory.`);
+      throw Error(`${outDir} has files in it but not the ${MARKER} file shotseal leaves in its output, so it may be someone else's. Choose an empty output directory.`);
     writeFileSync(join(outDir, MARKER), "");
   }
   const lock = join(outDir, "lock");
   const takeover = lock + ".takeover";
-  const busy = () => Error(`Another shotproof run is using ${outDir}. If none is, delete ${lock} and ${takeover}.`);
+  const busy = () => Error(`Another shotseal run is using ${outDir}. If none is, delete ${lock} and ${takeover}.`);
   for (let attempt = 0; ; attempt++) {
     try {
       writeFileSync(lock, String(process.pid), { flag: "wx" });
