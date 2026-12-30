@@ -15,6 +15,8 @@ A *proof* is the folder a run writes: the images, a record of what they were mad
 
 It needs macOS with Xcode and Node 22.13 or later. It has no npm dependencies. shotseal itself uploads nothing and holds no App Store Connect credentials; what your app's own build steps do is under [Limits](#limits).
 
+Made by [Fiive](https://www.fiive.se).
+
 ## Why
 
 Screenshot tools take pictures of whatever app happens to be installed in whatever simulator happens to be running. That leaves questions nobody can answer a week later:
@@ -38,12 +40,10 @@ shotseal answers them by construction. The app is built from the committed tree.
 
 Before you start you need an Expo app in a Git repository with a committed lockfile, Xcode with an iOS simulator runtime, and CocoaPods. The full list is under [Requirements](#requirements).
 
-shotseal is not on npm yet. Install it from a clone, once:
+Install shotseal and the simulator driver, once:
 
 ```sh
-git clone https://github.com/FiiveAB/shotseal.git
-cd shotseal && npm link && cd ..
-npm install --global agent-device
+npm install --global shotseal agent-device
 ```
 
 Then, in your app's directory, the one with `app.json`:
@@ -295,4 +295,4 @@ The tests use synthetic images and fake build tools. No simulator is started. Se
 
 ## License
 
-MIT. shotseal is not affiliated with Apple. App Store is a service mark of Apple Inc.; iPhone, iPad and Xcode are trademarks of Apple Inc.
+MIT, © [Fiive AB](https://www.fiive.se). shotseal is not affiliated with Apple. App Store is a service mark of Apple Inc.; iPhone, iPad and Xcode are trademarks of Apple Inc.

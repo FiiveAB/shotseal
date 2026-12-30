@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "App Store screenshots for Expo apps, built from an exact commit, checked, and approved before upload.",
   "license": "MIT",
-  "author": "Fiive AB",
+  "author": { "name": "Fiive AB", "url": "https://www.fiive.se" },
   "repository": { "type": "git", "url": "git+https://github.com/FiiveAB/shotseal.git" },
   "homepage": "https://github.com/FiiveAB/shotseal#readme",
   "bugs": "https://github.com/FiiveAB/shotseal/issues",
