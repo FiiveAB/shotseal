@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Use "Report a vulnerability" under the Security tab of this repository. Please do not open a public issue for it. You get an answer within a week.
+Use ["Report a vulnerability"](https://github.com/FiiveAB/shotseal/security/advisories/new) under the Security tab of the repository. Please do not open a public issue for it. You get an answer within a week.
 
 Worth reporting: a way to get an image, a caption or store text through `shotseal approve`, `verify` or `export` that the reviewer did not see; a way for shotseal to delete or overwrite files outside its own output, export and cache directories; a secret that ends up in the proof.
 
