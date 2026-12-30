@@ -1,0 +1,24 @@
+{
+  "locales": ["en-US", "sv"],
+  "devices": ["iphone-6.9", "ipad-13"],
+  "appearance": "light",
+  "theme": {
+    "background": "1F2A44",
+    "text": "FFFFFF",
+    "accent": "F2C14E",
+    "layout": "caption-top"
+  },
+  "screens": [
+    {
+      "id": "home",
+      "expect": { "en-US": "Today", "sv": "Idag" },
+      "caption": { "en-US": "Plan your day\nin a minute", "sv": "Planera dagen\npå en minut" }
+    },
+    {
+      "id": "details",
+      "steps": [{ "tap": { "en-US": "Add task", "sv": "Ny uppgift" } }, { "scroll": "down" }],
+      "expect": { "id": "task-form" },
+      "caption": { "en-US": "Everything\nin one place", "sv": "Allt på\nett ställe" }
+    }
+  ]
+}

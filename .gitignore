@@ -1,0 +1,8 @@
+node_modules/
+.shotproof/
+.DS_Store
+*.p8
+*.pem
+.env*
+.npmrc
+*.tgz

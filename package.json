@@ -1,0 +1,16 @@
+{
+  "name": "shotproof",
+  "version": "0.1.0",
+  "description": "App Store screenshots for Expo apps, built from an exact commit, checked, and approved before upload.",
+  "license": "MIT",
+  "author": "Fiive AB",
+  "repository": { "type": "git", "url": "git+https://github.com/FiiveAB/shotproof.git" },
+  "homepage": "https://github.com/FiiveAB/shotproof#readme",
+  "bugs": "https://github.com/FiiveAB/shotproof/issues",
+  "type": "module",
+  "bin": { "shotproof": "bin/shotproof.mjs" },
+  "files": ["bin", "src", "skills", "examples", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE"],
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "keywords": ["expo", "react-native", "app-store", "screenshots", "ios", "aso", "release"]
+}
