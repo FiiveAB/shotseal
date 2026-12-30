@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - README: says up front what shotseal is, shows the review page, answers common questions, names the compared tools in the heading, gives the sources for the eas-cli version, and adds upper-case text as a cause of failure. An npm badge. Build time now covers small apps, and the licence line names the other tools shotseal is not affiliated with.
 - The skill gives the same build time as the README.
