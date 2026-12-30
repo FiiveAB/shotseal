@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- README: a picture of the review page, common questions, and a note on which eas-cli version uploads screenshots. More keywords in `package.json`.
+- README: says up front what shotseal is, shows the review page, answers common questions, names the compared tools in the heading, gives the sources for the eas-cli version, and adds upper-case text as a cause of failure. An npm badge.
+- New description and more keywords in `package.json`.
 
 ## 0.1.0
 

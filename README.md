@@ -3,7 +3,7 @@
 [![test](https://github.com/FiiveAB/shotseal/actions/workflows/test.yml/badge.svg)](https://github.com/FiiveAB/shotseal/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/shotseal)](https://www.npmjs.com/package/shotseal)
 
-**Automated App Store screenshots for Expo apps.** shotseal is a command-line tool that builds your Expo (React Native) app from an exact commit, takes every screenshot in every language in a new iOS simulator, renders the images in the sizes App Store Connect asks for, and exports nothing until a person has approved exactly those files.
+**Automated, localized App Store screenshots for Expo apps.** shotseal is a command-line tool that builds your Expo (React Native) app from an exact commit, takes every screenshot in a new iOS simulator for each language, renders the images at App Store sizes for the 6.9" and 6.3" iPhone and the 13" iPad, and exports nothing until exactly those files have been approved with the code from their review page.
 
 ```
 shotseal run       build the commit, capture every screen in every language, render, write the proof
@@ -14,11 +14,11 @@ shotseal export    copies the approved images to where fastlane or EAS uploads f
 
 A *proof* is the folder a run writes: the images, a record of what they were made from, and one page to review them on.
 
-![The shotseal review page for a demo app: localized App Store screenshots in English and Swedish with captions, the store text, the commit they were built from and the approval code](https://raw.githubusercontent.com/FiiveAB/shotseal/main/docs/review-page.png)
-
-*The review page from a run on a demo app, in English and Swedish.*
-
 It needs macOS with Xcode and Node 22.13 or later. It has no npm dependencies. shotseal itself uploads nothing and holds no App Store Connect credentials; what your app's own build steps do is under [Limits](#limits).
+
+![The shotseal review page for a demo app: App Store screenshots with captions, the store text, the commit they were built from and the approval code](https://raw.githubusercontent.com/FiiveAB/shotseal/main/docs/review-page.png)
+
+*The top of the review page from a run on a demo app. The Swedish set follows below it on the page.*
 
 Made by [Fiive](https://www.fiive.se).
 
@@ -102,7 +102,7 @@ A failure during the capture names the screen and the language, and the step whe
 
 | Message | Usual cause |
 | --- | --- |
-| `the expected screen never appeared` | The text in `expect` is not on screen. Compare it with `failure.png`: spelling, capital letters (text the app styles as upper case is upper case here too), another language, or a step before it went somewhere else. |
+| `the expected screen never appeared` | The text in `expect` is not on screen. Compare it with `failure.png`: spelling, capital letters (matching is case-sensitive: if the app shows a text in upper case, even only through styling, write it that way), another language, or a step before it went somewhere else. |
 | `step {"tap": …} did not work` with `Nothing on screen is named …` | No control has that text as its whole label within 30 seconds. The message lists texts that are on screen. |
 | `2 controls are named …` | Two controls share the text, for example a button and a tab called "Explore". Give the one you mean a `testID` and use `{ "id": … }`. |
 | `the screen never stopped moving` | An animation that loops forever. Take the picture somewhere else, or stop the animation with a launch argument. On a very busy machine the driver can also fail to read the screen in time; run again. |
@@ -273,7 +273,7 @@ Not to make the images. There is no Xcode UI test target to add and no Fastfile 
 
 ### Does it make localized screenshots?
 
-Yes. Each language gets its own new simulator, set to that language and region, and its own captions. Give one `expect` text per language and the run fails if the Swedish set is not showing the Swedish app.
+Yes. Each language gets its own new simulator, set to that language and region, and can have its own captions. Give each screen an `expect` text that differs between languages, and the run fails if the Swedish one is not on screen in the Swedish set. It does not check the rest of the text.
 
 ### Which screenshot sizes does it make?
 
@@ -281,7 +281,7 @@ iPhone 6.9" (1320 × 2868), iPhone 6.3" (1206 × 2622) and iPad 13" (2064 × 275
 
 ### Does it upload to App Store Connect?
 
-No. `shotseal export` writes the approved images where `fastlane deliver` or `eas metadata:push` picks them up; see [Exporting](#exporting).
+No. `shotseal export` writes the approved images in the layout `fastlane deliver` or `eas metadata:push` reads; see [Exporting](#exporting). Neither layout has been tested against a live upload by this project.
 
 ### Does it work with Android, or with a React Native app that does not use Expo?
 
@@ -289,11 +289,19 @@ No. It makes iOS screenshots of Expo apps with a static `app.json`. The table ab
 
 ### Can it run in CI?
 
-`shotseal lint` runs on any platform and fits in a pull request check. `shotseal verify --commit` is a gate to put before an upload step. `shotseal run` needs macOS with Xcode; this project has not tested it on a hosted CI runner.
+`shotseal lint` runs on any platform and fits in a pull request check. `shotseal run` needs macOS with Xcode; this project has not tested it on a hosted CI runner. `shotseal verify --commit` can gate an upload from the checkout that holds the approved `.shotseal/` directory, before `HEAD` moves. That directory is kept out of Git, so a fresh CI runner does not have it.
 
 ### Can a coding agent run it?
 
-Yes. [`skills/shotseal/SKILL.md`](skills/shotseal/SKILL.md) tells an agent how to set up and run shotseal. Approving stays with a person.
+Yes. [`skills/shotseal/SKILL.md`](skills/shotseal/SKILL.md) tells an agent how to configure and run shotseal, and to leave approving to you.
+
+### How long does a run take?
+
+The first run of a commit builds the app, like any clean Release build. After that the build is cached, and each display and language costs one to two minutes for its simulator to start, plus the steps.
+
+### Is it free?
+
+Yes. shotseal is MIT licensed.
 
 ## Limits
 
@@ -314,7 +322,7 @@ Yes. [`skills/shotseal/SKILL.md`](skills/shotseal/SKILL.md) tells an agent how t
 - Captures are not pixel-identical between machines or iOS versions.
 - The simulator's own chrome is in the picture as it is. On the iOS 27 simulator an iPad capture has the app's name in the status bar and a resize handle in one corner. The iPad status bar also shows the date of the day the picture was taken; the simulator does not let a tool fix it, so iPad captures differ from day to day.
 - The EAS and fastlane exports follow the documented layouts. They have not been tested against a live upload by this project.
-- Each display and language costs one to two minutes for the new simulator and the driver to start. The first build of a commit takes as long as any clean Release build, often 10 to 20 minutes.
+- Each display and language costs one to two minutes for the new simulator and the driver to start. The first build of a commit takes as long as any clean Release build: a few minutes for a small app, and often 10 to 20 minutes for a larger one.
 - An interrupted run leaves its simulator to a small watchdog process, which deletes it within half a minute. `shotseal doctor` lists any that are left. The agent-device session of that run stays open.
 
 ## Requirements
@@ -334,4 +342,4 @@ The tests use synthetic images and fake build tools. No simulator is started. Se
 
 ## License
 
-MIT, © [Fiive AB](https://www.fiive.se). shotseal is not affiliated with Apple. App Store is a service mark of Apple Inc.; iPhone, iPad and Xcode are trademarks of Apple Inc.
+MIT, © [Fiive AB](https://www.fiive.se). shotseal is not affiliated with Apple, Expo, fastlane or the other tools named here. App Store is a service mark of Apple Inc.; iPhone, iPad and Xcode are trademarks of Apple Inc.
