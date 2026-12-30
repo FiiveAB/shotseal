@@ -289,7 +289,7 @@ No. It makes iOS screenshots of Expo apps with a static `app.json`. The table ab
 
 ### Can it run in CI?
 
-`shotseal lint` runs on any platform and fits in a pull request check. `shotseal run` needs macOS with Xcode; this project has not tested it on a hosted CI runner. `shotseal verify --commit` can gate an upload from the checkout that holds the approved `.shotseal/` directory, before `HEAD` moves. That directory is kept out of Git, so a fresh CI runner does not have it.
+`shotseal lint` runs on any platform and fits in a pull request check. `shotseal run` needs macOS with Xcode; this project has not tested it on a hosted CI runner. `shotseal verify --commit` can gate an upload from the checkout that holds the approved `.shotseal/` directory, before `HEAD` moves. That directory is kept out of Git, so a fresh CI runner does not have it. It checks the proof, not the copies `export` made.
 
 ### Can a coding agent run it?
 
