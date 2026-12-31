@@ -1,6 +1,6 @@
 {
   "name": "shotseal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Automated, localized App Store screenshots for Expo apps: built from an exact commit, checked, and approved before upload.",
   "license": "MIT",
   "author": { "name": "Fiive AB", "url": "https://www.fiive.se" },
