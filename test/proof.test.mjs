@@ -243,6 +243,80 @@ test("exports for EAS: paths from the project directory, own files replaced, oth
   assert.equal(read()["en-US"].screenshots.APP_IPHONE_67.length, 1);
 });
 
+test("verify --to fastlane checks the actual upload directory without changing it", () => {
+  const dir = app();
+  const { config } = proof(dir);
+  sign(config);
+  const check = () => cli("verify", "--app", dir, "--to", "fastlane");
+  const target = join(dir, "fastlane", "screenshots");
+  assert.equal(check().status, 1);
+  assert.equal(existsSync(target), false);
+  exportProof(config, { to: "fastlane" });
+  assert.equal(check().status, 0);
+
+  const extra = join(target, "en-US", "extra.JPG");
+  writeFileSync(extra, "unreviewed");
+  const withExtra = check();
+  assert.equal(withExtra.status, 1);
+  assert.match(withExtra.stdout, /en-US\/extra.JPG/);
+  rmSync(extra);
+  const copy = join(target, "sv", "iphone-6.9-01-home.png");
+  writeFileSync(copy, "edited");
+  assert.equal(cli("verify", "--app", dir).status, 0);
+  const changed = check();
+  assert.equal(changed.status, 1);
+  assert.match(changed.stdout, /iphone-6.9-01-home.png.*changed/);
+  assert.equal(readFileSync(copy, "utf8"), "edited");
+  rmSync(copy);
+  assert.equal(check().status, 1);
+  assert.equal(existsSync(copy), false);
+});
+
+test("verify --to eas checks the exported files and every ordered display list, including a custom directory", () => {
+  const screens = [{ id: "home", expect: "Home", caption: "Hi" }, { id: "next", expect: "Go", caption: "Next" }];
+  const dir = app({ config: { screens } });
+  const { config } = proof(dir);
+  const check = () => cli("verify", "--app", dir, "--to", "eas", "--dir", "promo shots");
+  sign(config);
+  exportProof(config, { to: "eas", dir: "promo shots" });
+  assert.equal(check().status, 0);
+  assert.equal(cli("verify", "--app", dir, "--to", "eas").status, 1);
+
+  const file = join(dir, "store.config.json");
+  const before = readFileSync(file, "utf8");
+  const store = JSON.parse(before);
+  const sets = store.apple.info.sv.screenshots;
+  const paths = sets.APP_IPHONE_67;
+  for (const edited of [
+    { APP_IPHONE_67: [...paths].reverse() },
+    { APP_IPHONE_67: [paths[0], paths[0]] },
+    { APP_IPHONE_67: paths, APP_IPHONE_65: [paths[0]] },
+    {},
+  ]) {
+    store.apple.info.sv.screenshots = edited;
+    writeFileSync(file, JSON.stringify(store));
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /sv.*APP_IPHONE/);
+    assert.equal(readFileSync(file, "utf8"), JSON.stringify(store));
+  }
+  writeFileSync(file, before);
+  writeFileSync(join(dir, paths[0]), "edited");
+  assert.equal(check().status, 1);
+});
+
+test("verify rejects ambiguous or unknown export targets and still requires an approved proof", () => {
+  const dir = app();
+  const { config } = proof(dir);
+  const check = (...args) => cli("verify", "--app", dir, ...args);
+  assert.match(check("--to", "fastlane").stdout, /nobody has approved/);
+  sign(config);
+  assert.equal(check("--dir", "images").status, 1);
+  assert.equal(check("--to", "other").status, 1);
+  exportProof(config, { to: "fastlane" });
+  assert.equal(check("--to", "fastlane", "--commit").status, 1);
+});
+
 test("the EAS export needs store text for every locale it exports", () => {
   const dir = app({ store: false, config: { locales: ["sv", "en-US"] } });
   const { config } = proof(dir);
@@ -317,6 +391,9 @@ test("the EAS export changes nothing when the store file's screenshot lists are 
     const { config } = proof(dir);
     sign(config);
     assert.throws(() => exportProof(config, { to: "eas" }), /Nothing was exported: apple\.info\.en-US.* is not what EAS expects/);
+    const checked = cli("verify", "--app", dir, "--to", "eas");
+    assert.equal(checked.status, 1);
+    assert.match(checked.stderr, /Verification failed.*apple\.info\.en-US/);
     assert.equal(readFileSync(storeFile, "utf8"), before);
     assert.ok(!existsSync(join(dir, "store", "screenshots")));
   }

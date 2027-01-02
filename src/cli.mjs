@@ -8,7 +8,7 @@ import { adopt, build, lockfile, source, toolVersion } from "./build.mjs";
 import { capture } from "./capture.mjs";
 import { CONFIG_FILE, expoConfig, load, template } from "./config.mjs";
 import { driverVersion } from "./driver.mjs";
-import { exportProof } from "./export.mjs";
+import { checkExport, exportProof } from "./export.mjs";
 import {
   buildKey,
   captureKey,
@@ -54,8 +54,8 @@ Options:
   --note <text>        approve: a note stored with the approval
   --allow-unverified   approve: accept a build that shotseal did not make
   --commit             verify: also require that the proof was built from HEAD
-  --to <fastlane|eas>  export: target layout
-  --dir <dir>          export: target directory
+  --to <fastlane|eas>  export: target layout. verify: also check the exported images and EAS lists
+  --dir <dir>          export, verify --to: target directory
 `;
 
 const flags = {
@@ -292,13 +292,16 @@ const commands = {
   },
 
   verify(options) {
-    const result = verify(load(options), options);
-    for (const problem of result.problems) say("  FAIL  " + problem);
-    if (result.ok)
-      say(
-        `Approved proof is intact: ${result.manifest.screenshots.length} image(s), version ${result.manifest.app.version}, commit ${shortSha(result.manifest.source.commit)}`,
-      );
-    return result.ok ? 0 : 1;
+    if (options.dir !== undefined && options.to === undefined)
+      throw Error("To check an export directory, use --to fastlane or --to eas with --dir.");
+    const config = load(options);
+    const { ok, problems, manifest } = verify(config, options);
+    if (ok && options.to !== undefined) problems.push(...checkExport(config, manifest, options));
+    for (const problem of problems) say("  FAIL  " + problem);
+    if (problems.length) return 1;
+    say(`Approved proof is intact: ${manifest.screenshots.length} image(s), version ${manifest.app.version}, commit ${shortSha(manifest.source.commit)}`);
+    if (options.to) say(`The ${options.to} export matches the approved proof.`);
+    return 0;
   },
 
   async export(options) {

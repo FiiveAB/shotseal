@@ -66,6 +66,7 @@ shotseal run       # the first run builds the app, which takes a while
 open .shotseal/proof/index.html
 shotseal approve   # asks for the approval code shown on that page
 shotseal export --to fastlane   # or --to eas, which needs store text in store.config.json
+shotseal verify --to fastlane   # check those copies before upload, or --to eas for EAS
 ```
 
 The run builds what is committed. A change to the app that is not committed is not in the pictures. The configuration itself is read from disk, so you can edit it and run again without a commit.
@@ -233,7 +234,13 @@ It warns, without failing, about wording that App Review commonly questions: pri
 - `shotseal export --to fastlane` writes `fastlane/screenshots/<locale>/…png`, the layout `fastlane deliver` reads. `--dir` gives another directory, relative to the app directory. It warns about other images anywhere in that directory, because `deliver` would upload them too, and refuses to overwrite a file it did not write.
 - `shotseal export --to eas` writes `store/screenshots/…` and lists the files under `apple.info.<locale>.screenshots` in `store.config.json`, which `eas metadata:push` uploads (use eas-cli 18.6 or later: its changelog, read on 30 December 2026, adds screenshots in 18.5.0 and fixes uploads that got stuck in 18.6.0, while Expo's Metadata overview still listed screenshot upload as unsupported that day). This rewrites `store.config.json`. It needs store text for each exported locale in that file. If `eas.json` sets `metadataPath`, give the same path as `metadata`. File names carry the content hash, because EAS skips a file whose name and size are unchanged. Screenshot sets for other display types are left as they are, and the export warns about them: EAS uploads those images too, and nobody has looked at them here. One exception: a path with an export's file name (`…/<locale>/<device>/NN-id-<hash>.png`) that this export did not write is taken off the lists, wherever it stands, because the approval does not cover it. So use one configuration per store file: two configurations that export to the same file take each other's images off.
 
-An export removes only the files a previous export wrote. It keeps their names in `.shotseal-export.json` in the export directory; commit that file with the images or leave both out. Each copy is compared with the approved hash as it is written. After that the copies are not checked again, so do not edit them, and export right before you upload.
+An export removes only the files a previous export wrote. It keeps their names in `.shotseal-export.json` in the export directory. Commit that file with the images or leave both out. Each copy is compared with the approved hash as it is written.
+
+### Check the exported images before upload
+
+Run `shotseal verify --to fastlane` or `shotseal verify --to eas` just before the upload step. If you exported with `--dir`, give the same directory here. Plain `shotseal verify` checks the proof alone.
+
+With `--to`, verification also compares every exported copy with the approved image. It exits with code 1 if a copy is missing or changed. For fastlane it rejects extra PNG and JPEG files anywhere in the target directory. For EAS it checks the exact paths and order in every locale and display list, including any extra sets that export warned about. Unlisted files do not affect EAS verification. The check leaves the images and store file untouched.
 
 ## What is in `.shotseal/`
 
@@ -289,7 +296,7 @@ No. It makes iOS screenshots of Expo apps with a static `app.json`. The table ab
 
 ### Can it run in CI?
 
-`shotseal lint` runs on any platform and fits in a pull request check. `shotseal run` needs macOS with Xcode; this project has not tested it on a hosted CI runner. `shotseal verify --commit` can gate an upload from the checkout that holds the approved `.shotseal/` directory, before `HEAD` moves. That directory is kept out of Git, so a fresh CI runner does not have it. It checks the proof, not the copies `export` made.
+`shotseal lint` runs on any platform and fits in a pull request check. `shotseal run` needs macOS with Xcode. This project has not tested it on a hosted CI runner. Use `shotseal verify --commit --to fastlane` or `shotseal verify --commit --to eas` to check the proof against `HEAD` and the exported files before upload. This needs the approved `.shotseal/` directory, which is kept out of Git, so a fresh CI runner does not have it.
 
 ### Can a coding agent run it?
 
